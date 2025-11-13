@@ -1,0 +1,933 @@
+# Quality of Life Location Comparison App - Development Instructions
+
+## Project Overview
+Build a web application that allows users to compare quality of life metrics across different cities and districts worldwide. The app should integrate multiple data sources, provide customizable weighting of factors, and visualize comparisons in an intuitive interface.
+
+---
+
+## Tech Stack Recommendation
+
+**Backend:**
+- Python with Flask or FastAPI
+- PostgreSQL database (or SQLite for MVP)
+- SQLAlchemy ORM
+
+**Frontend:**
+- React or Vue.js (or vanilla HTML/CSS/JS for simpler version)
+- Chart.js or Recharts for data visualization
+- Leaflet or Mapbox for mapping
+
+**APIs & Data Sources:**
+- Numbeo API (primary quality of life data)
+- OpenWeatherMap API (climate/air quality)
+- REST Countries API (country-level data)
+- Local data files for crime statistics (FBI, Eurostat)
+
+---
+
+## Phase 1: Core MVP Features
+
+### 1.1 Database Schema
+
+Create the following tables:
+
+**cities**
+- id (primary key)
+- name (string)
+- country (string)
+- latitude (float)
+- longitude (float)
+- population (integer)
+- last_updated (timestamp)
+
+**quality_metrics**
+- id (primary key)
+- city_id (foreign key)
+- economic_score (float, 0-100)
+- housing_score (float, 0-100)
+- health_score (float, 0-100)
+- safety_score (float, 0-100)
+- education_score (float, 0-100)
+- transportation_score (float, 0-100)
+- environment_score (float, 0-100)
+- culture_score (float, 0-100)
+- governance_score (float, 0-100)
+- infrastructure_score (float, 0-100)
+- overall_score (float, 0-100)
+- last_updated (timestamp)
+
+**detailed_metrics**
+- id (primary key)
+- city_id (foreign key)
+- metric_name (string) - e.g., "median_income", "crime_rate"
+- metric_value (float)
+- metric_unit (string) - e.g., "USD", "per 100k"
+- category (string) - e.g., "economic", "safety"
+- source (string) - e.g., "Numbeo", "FBI"
+- last_updated (timestamp)
+
+**user_preferences** (optional for Phase 2)
+- id (primary key)
+- user_id (foreign key)
+- economic_weight (float, default 0.20)
+- housing_weight (float, default 0.15)
+- health_weight (float, default 0.15)
+- safety_weight (float, default 0.15)
+- education_weight (float, default 0.10)
+- transportation_weight (float, default 0.10)
+- environment_weight (float, default 0.05)
+- culture_weight (float, default 0.05)
+- governance_weight (float, default 0.03)
+- infrastructure_weight (float, default 0.02)
+
+### 1.2 Backend API Endpoints
+
+**GET /api/cities**
+- Return list of all available cities
+- Support filtering: ?country=USA&min_population=100000
+- Response: `[{id, name, country, population, overall_score}, ...]`
+
+**GET /api/cities/{city_id}**
+- Return detailed information for a specific city
+- Response: `{city_info, quality_metrics, detailed_metrics[]}`
+
+**POST /api/compare**
+- Body: `{city_ids: [1, 2, 3], weights: {economic: 0.25, safety: 0.20, ...}}`
+- Calculate custom weighted scores
+- Response: `{cities: [{id, name, custom_score, breakdown}, ...], winner_id}`
+
+**GET /api/cities/{city_id}/metrics/{category}**
+- Return detailed metrics for a specific category
+- Categories: economic, housing, health, safety, education, transportation, environment, culture, governance, infrastructure
+- Response: `{category, metrics: [{name, value, unit, source}, ...]}`
+
+**GET /api/search?q={query}**
+- Search cities by name or country
+- Response: `[{id, name, country, overall_score}, ...]`
+
+### 1.3 Data Integration Functions
+
+**Numbeo API Integration:**
+```python
+def fetch_numbeo_data(city_name, country_name):
+    """
+    Fetch data from Numbeo API for a specific city
+    Returns: dict with cost_of_living_index, safety_index, healthcare_index, etc.
+    """
+    # API endpoint: https://www.numbeo.com/api/
+    # Note: Numbeo requires API key for automated access
+    pass
+
+def normalize_numbeo_to_scores(numbeo_data):
+    """
+    Convert Numbeo indices to 0-100 scores
+    Map to our quality_metrics categories
+    """
+    pass
+```
+
+**Data Normalization Function:**
+```python
+def normalize_metric(value, min_val, max_val, inverted=False):
+    """
+    Normalize any metric to 0-100 scale
+    inverted=True for metrics where lower is better (e.g., crime rate)
+    """
+    if inverted:
+        return 100 - ((value - min_val) / (max_val - min_val) * 100)
+    return (value - min_val) / (max_val - min_val) * 100
+```
+
+**Score Calculation:**
+```python
+def calculate_overall_score(metrics, weights):
+    """
+    Calculate weighted overall quality of life score
+    metrics: dict with category scores
+    weights: dict with category weights (must sum to 1.0)
+    """
+    score = sum(metrics[cat] * weights[cat] for cat in weights)
+    return round(score, 2)
+```
+
+### 1.4 Frontend Components
+
+**1. Home/Search Page**
+- Search bar with autocomplete for cities
+- "Popular Cities" grid showing top 20 cities by overall score
+- Each city card shows: name, country, overall score, mini radar chart
+
+**2. City Detail Page** (`/city/{id}`)
+- City header: name, country, population, map location
+- Overall score with visual gauge (0-100)
+- Radar chart showing all 10 category scores
+- Expandable sections for each category with detailed metrics
+- "Add to Compare" button
+
+**3. Comparison Page** (`/compare`)
+- Side-by-side comparison of 2-4 cities
+- Synchronized radar charts
+- Table view of all metrics
+- Category-by-category breakdown with bar charts
+- Custom weight adjuster (sliders for each category)
+- "Recalculate" button to apply custom weights
+- Export comparison as PDF/CSV
+
+**4. Custom Weight Configuration Panel**
+- 10 sliders for each category (0-100%)
+- Auto-normalize to ensure total = 100%
+- Save preferences (if user account feature added)
+- Reset to defaults button
+
+---
+
+## Phase 2: Enhanced Features
+
+### 2.1 Additional Data Sources
+
+**Crime Data Integration:**
+- FBI Crime Data Explorer API (US cities)
+- Manual CSV uploads for international cities
+- Store in detailed_metrics table
+
+**Air Quality Integration:**
+```python
+def fetch_air_quality(city_name, country_code):
+    """
+    Use IQAir API or OpenWeatherMap Air Pollution API
+    Returns: PM2.5, PM10, AQI values
+    """
+    pass
+```
+
+**Economic Data:**
+- World Bank API for country-level GDP, unemployment
+- Local census data for city-level income statistics
+
+### 2.2 User Features
+
+- User accounts (authentication)
+- Save favorite cities
+- Save custom weight preferences
+- Comparison history
+- Personalized recommendations based on preferences
+
+### 2.3 Advanced Visualizations
+
+- Interactive map showing all cities (color-coded by score)
+- Heatmaps for specific metrics (e.g., safety across regions)
+- Time-series charts (show how city scores change over time)
+- Scatter plots (e.g., cost of living vs. quality of life)
+
+### 2.4 Filtering & Sorting
+
+- Filter cities by:
+  - Minimum population
+  - Country/region
+  - Climate type
+  - Score ranges for any category
+  - Budget (cost of living ranges)
+- Sort by any metric
+- "Find similar cities" feature
+
+---
+
+## Phase 3: Advanced Features
+
+### 3.1 District-Level Data (Neighborhood Comparison)
+
+**district** table:
+- id, city_id, district_name, latitude, longitude
+- Replicate quality_metrics structure at district level
+- Map-based selection of districts
+
+### 3.2 Threat Mapping Integration
+
+- Overlay crime/safety data on maps
+- Real-time incident reporting (user-generated)
+- Heat maps for different threat types
+- Integration with emergency services data
+
+### 3.3 Mobile Responsiveness
+
+- Progressive Web App (PWA) support
+- Mobile-optimized charts and comparisons
+- Geolocation for "nearby cities" feature
+
+### 3.4 AI-Powered Recommendations
+
+```python
+def recommend_cities(user_preferences, constraints):
+    """
+    Use machine learning to recommend cities based on:
+    - User's weighted preferences
+    - Budget constraints
+    - Climate preferences
+    - Current location
+    - Life stage (student, family, retiree)
+    """
+    pass
+```
+
+---
+
+## Implementation Steps for Replit
+
+### Step 1: Project Setup
+```bash
+# Create new Python project
+mkdir qol-comparison-app
+cd qol-comparison-app
+
+# Initialize git
+git init
+
+# Create virtual environment
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+# Install dependencies
+pip install flask flask-cors sqlalchemy psycopg2-binary python-dotenv requests pandas
+pip install flask-migrate  # For database migrations
+
+# Create requirements.txt
+pip freeze > requirements.txt
+```
+
+### Step 2: Project Structure
+```
+qol-comparison-app/
+├── backend/
+│   ├── __init__.py
+│   ├── app.py              # Flask application
+│   ├── models.py           # Database models
+│   ├── routes.py           # API endpoints
+│   ├── data_fetchers.py    # API integration functions
+│   ├── calculations.py     # Score calculation logic
+│   └── config.py           # Configuration
+├── frontend/
+│   ├── index.html
+│   ├── city-detail.html
+│   ├── compare.html
+│   ├── css/
+│   │   └── styles.css
+│   └── js/
+│       ├── main.js
+│       ├── charts.js
+│       └── api.js
+├── data/                   # CSV files for initial data
+│   ├── cities.csv
+│   └── crime_data.csv
+├── .env                    # API keys (DO NOT COMMIT)
+├── requirements.txt
+└── README.md
+```
+
+### Step 3: Environment Variables (.env file)
+```
+FLASK_APP=backend/app.py
+FLASK_ENV=development
+DATABASE_URL=sqlite:///qol.db
+NUMBEO_API_KEY=your_key_here
+OPENWEATHER_API_KEY=your_key_here
+SECRET_KEY=your_secret_key_here
+```
+
+### Step 4: Initial Database Setup
+
+**backend/models.py:**
+```python
+from flask_sqlalchemy import SQLAlchemy
+from datetime import datetime
+
+db = SQLAlchemy()
+
+class City(db.Model):
+    __tablename__ = 'cities'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    country = db.Column(db.String(100), nullable=False)
+    latitude = db.Column(db.Float)
+    longitude = db.Column(db.Float)
+    population = db.Column(db.Integer)
+    last_updated = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    metrics = db.relationship('QualityMetric', backref='city', lazy=True)
+    detailed = db.relationship('DetailedMetric', backref='city', lazy=True)
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'name': self.name,
+            'country': self.country,
+            'latitude': self.latitude,
+            'longitude': self.longitude,
+            'population': self.population
+        }
+
+class QualityMetric(db.Model):
+    __tablename__ = 'quality_metrics'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    city_id = db.Column(db.Integer, db.ForeignKey('cities.id'), nullable=False)
+    economic_score = db.Column(db.Float)
+    housing_score = db.Column(db.Float)
+    health_score = db.Column(db.Float)
+    safety_score = db.Column(db.Float)
+    education_score = db.Column(db.Float)
+    transportation_score = db.Column(db.Float)
+    environment_score = db.Column(db.Float)
+    culture_score = db.Column(db.Float)
+    governance_score = db.Column(db.Float)
+    infrastructure_score = db.Column(db.Float)
+    overall_score = db.Column(db.Float)
+    last_updated = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def to_dict(self):
+        return {
+            'economic': self.economic_score,
+            'housing': self.housing_score,
+            'health': self.health_score,
+            'safety': self.safety_score,
+            'education': self.education_score,
+            'transportation': self.transportation_score,
+            'environment': self.environment_score,
+            'culture': self.culture_score,
+            'governance': self.governance_score,
+            'infrastructure': self.infrastructure_score,
+            'overall': self.overall_score
+        }
+
+class DetailedMetric(db.Model):
+    __tablename__ = 'detailed_metrics'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    city_id = db.Column(db.Integer, db.ForeignKey('cities.id'), nullable=False)
+    metric_name = db.Column(db.String(100), nullable=False)
+    metric_value = db.Column(db.Float)
+    metric_unit = db.Column(db.String(50))
+    category = db.Column(db.String(50))
+    source = db.Column(db.String(100))
+    last_updated = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    def to_dict(self):
+        return {
+            'name': self.metric_name,
+            'value': self.metric_value,
+            'unit': self.metric_unit,
+            'category': self.category,
+            'source': self.source
+        }
+```
+
+**backend/app.py:**
+```python
+from flask import Flask
+from flask_cors import CORS
+from models import db
+from routes import api_bp
+import os
+
+def create_app():
+    app = Flask(__name__)
+    app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', 'sqlite:///qol.db')
+    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+    app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'dev-secret-key')
+    
+    db.init_app(app)
+    CORS(app)
+    
+    app.register_blueprint(api_bp, url_prefix='/api')
+    
+    with app.app_context():
+        db.create_all()
+    
+    return app
+
+if __name__ == '__main__':
+    app = create_app()
+    app.run(debug=True, host='0.0.0.0', port=5000)
+```
+
+### Step 5: API Routes Implementation
+
+**backend/routes.py:**
+```python
+from flask import Blueprint, jsonify, request
+from models import db, City, QualityMetric, DetailedMetric
+from calculations import calculate_overall_score
+
+api_bp = Blueprint('api', __name__)
+
+@api_bp.route('/cities', methods=['GET'])
+def get_cities():
+    country = request.args.get('country')
+    min_pop = request.args.get('min_population', type=int)
+    
+    query = City.query
+    if country:
+        query = query.filter(City.country == country)
+    if min_pop:
+        query = query.filter(City.population >= min_pop)
+    
+    cities = query.all()
+    return jsonify([{
+        **city.to_dict(),
+        'overall_score': city.metrics[0].overall_score if city.metrics else None
+    } for city in cities])
+
+@api_bp.route('/cities/<int:city_id>', methods=['GET'])
+def get_city(city_id):
+    city = City.query.get_or_404(city_id)
+    metrics = city.metrics[0] if city.metrics else None
+    detailed = [m.to_dict() for m in city.detailed]
+    
+    return jsonify({
+        'city': city.to_dict(),
+        'metrics': metrics.to_dict() if metrics else None,
+        'detailed_metrics': detailed
+    })
+
+@api_bp.route('/compare', methods=['POST'])
+def compare_cities():
+    data = request.json
+    city_ids = data.get('city_ids', [])
+    weights = data.get('weights', {
+        'economic': 0.20,
+        'housing': 0.15,
+        'health': 0.15,
+        'safety': 0.15,
+        'education': 0.10,
+        'transportation': 0.10,
+        'environment': 0.05,
+        'culture': 0.05,
+        'governance': 0.03,
+        'infrastructure': 0.02
+    })
+    
+    cities = City.query.filter(City.id.in_(city_ids)).all()
+    results = []
+    
+    for city in cities:
+        if city.metrics:
+            metrics = city.metrics[0].to_dict()
+            custom_score = calculate_overall_score(metrics, weights)
+            results.append({
+                'id': city.id,
+                'name': city.name,
+                'country': city.country,
+                'custom_score': custom_score,
+                'breakdown': metrics
+            })
+    
+    # Find winner
+    winner = max(results, key=lambda x: x['custom_score']) if results else None
+    
+    return jsonify({
+        'cities': results,
+        'winner_id': winner['id'] if winner else None
+    })
+
+@api_bp.route('/search', methods=['GET'])
+def search_cities():
+    query = request.args.get('q', '')
+    cities = City.query.filter(
+        db.or_(
+            City.name.ilike(f'%{query}%'),
+            City.country.ilike(f'%{query}%')
+        )
+    ).limit(20).all()
+    
+    return jsonify([{
+        **city.to_dict(),
+        'overall_score': city.metrics[0].overall_score if city.metrics else None
+    } for city in cities])
+```
+
+### Step 6: Data Fetching & Calculations
+
+**backend/calculations.py:**
+```python
+def calculate_overall_score(metrics, weights):
+    """
+    Calculate weighted overall score
+    """
+    score = 0
+    for category, weight in weights.items():
+        if category in metrics and metrics[category] is not None:
+            score += metrics[category] * weight
+    return round(score, 2)
+
+def normalize_metric(value, min_val, max_val, inverted=False):
+    """
+    Normalize metric to 0-100 scale
+    """
+    if value is None:
+        return None
+    
+    if min_val == max_val:
+        return 50.0
+    
+    normalized = (value - min_val) / (max_val - min_val) * 100
+    
+    if inverted:
+        normalized = 100 - normalized
+    
+    return max(0, min(100, round(normalized, 2)))
+```
+
+**backend/data_fetchers.py:**
+```python
+import requests
+import os
+from datetime import datetime
+
+def fetch_numbeo_data(city_name, country_name):
+    """
+    Fetch data from Numbeo API
+    Note: Numbeo API requires subscription for automated access
+    This is a template - adjust based on actual API documentation
+    """
+    api_key = os.getenv('NUMBEO_API_KEY')
+    base_url = "https://www.numbeo.com/api/city_prices"
+    
+    params = {
+        'api_key': api_key,
+        'query': city_name,
+        'country': country_name
+    }
+    
+    try:
+        response = requests.get(base_url, params=params)
+        response.raise_for_status()
+        return response.json()
+    except requests.exceptions.RequestException as e:
+        print(f"Error fetching Numbeo data: {e}")
+        return None
+
+def fetch_air_quality(lat, lon):
+    """
+    Fetch air quality data from OpenWeatherMap
+    """
+    api_key = os.getenv('OPENWEATHER_API_KEY')
+    url = f"http://api.openweathermap.org/data/2.5/air_pollution?lat={lat}&lon={lon}&appid={api_key}"
+    
+    try:
+        response = requests.get(url)
+        response.raise_for_status()
+        data = response.json()
+        
+        # Extract AQI and pollutants
+        aqi = data['list'][0]['main']['aqi']
+        components = data['list'][0]['components']
+        
+        return {
+            'aqi': aqi,
+            'pm2_5': components.get('pm2_5'),
+            'pm10': components.get('pm10'),
+            'timestamp': datetime.utcnow()
+        }
+    except requests.exceptions.RequestException as e:
+        print(f"Error fetching air quality data: {e}")
+        return None
+```
+
+### Step 7: Frontend Implementation
+
+**frontend/index.html:**
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quality of Life Comparison</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <header>
+        <h1>Quality of Life City Comparison</h1>
+        <div class="search-container">
+            <input type="text" id="search-input" placeholder="Search cities...">
+            <div id="search-results"></div>
+        </div>
+    </header>
+    
+    <main>
+        <section id="popular-cities">
+            <h2>Popular Cities</h2>
+            <div id="city-grid"></div>
+        </section>
+        
+        <section id="comparison-section">
+            <h2>Compare Cities</h2>
+            <div id="selected-cities"></div>
+            <button id="compare-btn">Compare Selected Cities</button>
+        </section>
+    </main>
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
+```
+
+**frontend/js/api.js:**
+```javascript
+const API_BASE = 'http://localhost:5000/api';
+
+async function fetchCities(filters = {}) {
+    const params = new URLSearchParams(filters);
+    const response = await fetch(`${API_BASE}/cities?${params}`);
+    return response.json();
+}
+
+async function fetchCityDetails(cityId) {
+    const response = await fetch(`${API_BASE}/cities/${cityId}`);
+    return response.json();
+}
+
+async function compareCities(cityIds, weights = null) {
+    const response = await fetch(`${API_BASE}/compare`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            city_ids: cityIds,
+            weights: weights
+        })
+    });
+    return response.json();
+}
+
+async function searchCities(query) {
+    const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(query)}`);
+    return response.json();
+}
+```
+
+**frontend/js/main.js:**
+```javascript
+let selectedCities = [];
+
+async function loadPopularCities() {
+    const cities = await fetchCities({ limit: 20 });
+    const grid = document.getElementById('city-grid');
+    
+    cities.forEach(city => {
+        const card = createCityCard(city);
+        grid.appendChild(card);
+    });
+}
+
+function createCityCard(city) {
+    const card = document.createElement('div');
+    card.className = 'city-card';
+    card.innerHTML = `
+        <h3>${city.name}</h3>
+        <p>${city.country}</p>
+        <p class="score">Score: ${city.overall_score || 'N/A'}</p>
+        <button onclick="selectCity(${city.id})">Add to Compare</button>
+    `;
+    return card;
+}
+
+function selectCity(cityId) {
+    if (!selectedCities.includes(cityId) && selectedCities.length < 4) {
+        selectedCities.push(cityId);
+        updateSelectedCities();
+    }
+}
+
+async function updateSelectedCities() {
+    const container = document.getElementById('selected-cities');
+    container.innerHTML = '';
+    
+    for (const cityId of selectedCities) {
+        const cityData = await fetchCityDetails(cityId);
+        const chip = document.createElement('div');
+        chip.className = 'city-chip';
+        chip.innerHTML = `
+            ${cityData.city.name}
+            <button onclick="removeCity(${cityId})">×</button>
+        `;
+        container.appendChild(chip);
+    }
+}
+
+function removeCity(cityId) {
+    selectedCities = selectedCities.filter(id => id !== cityId);
+    updateSelectedCities();
+}
+
+document.getElementById('compare-btn').addEventListener('click', async () => {
+    if (selectedCities.length < 2) {
+        alert('Please select at least 2 cities to compare');
+        return;
+    }
+    
+    const comparison = await compareCities(selectedCities);
+    // Redirect to comparison page with results
+    localStorage.setItem('comparison', JSON.stringify(comparison));
+    window.location.href = 'compare.html';
+});
+
+// Search functionality
+let searchTimeout;
+document.getElementById('search-input').addEventListener('input', (e) => {
+    clearTimeout(searchTimeout);
+    const query = e.target.value;
+    
+    if (query.length < 2) {
+        document.getElementById('search-results').innerHTML = '';
+        return;
+    }
+    
+    searchTimeout = setTimeout(async () => {
+        const results = await searchCities(query);
+        displaySearchResults(results);
+    }, 300);
+});
+
+function displaySearchResults(results) {
+    const container = document.getElementById('search-results');
+    container.innerHTML = results.map(city => `
+        <div class="search-result" onclick="selectCity(${city.id})">
+            <strong>${city.name}</strong>, ${city.country}
+            <span class="score">${city.overall_score || 'N/A'}</span>
+        </div>
+    `).join('');
+}
+
+// Initialize
+loadPopularCities();
+```
+
+### Step 8: Seed Initial Data
+
+**Create data/cities.csv:**
+```csv
+name,country,latitude,longitude,population
+New York,United States,40.7128,-74.0060,8336817
+London,United Kingdom,51.5074,-0.1278,9002488
+Tokyo,Japan,35.6762,139.6503,13960000
+Paris,France,48.8566,2.3522,2165423
+Sydney,Australia,-33.8688,151.2093,5312163
+```
+
+**backend/seed_data.py:**
+```python
+import csv
+from app import create_app
+from models import db, City, QualityMetric
+import random
+
+def seed_cities():
+    app = create_app()
+    with app.app_context():
+        with open('data/cities.csv', 'r') as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                city = City(
+                    name=row['name'],
+                    country=row['country'],
+                    latitude=float(row['latitude']),
+                    longitude=float(row['longitude']),
+                    population=int(row['population'])
+                )
+                db.session.add(city)
+                db.session.commit()
+                
+                # Add sample metrics (replace with real data fetching)
+                metrics = QualityMetric(
+                    city_id=city.id,
+                    economic_score=random.uniform(50, 90),
+                    housing_score=random.uniform(50, 90),
+                    health_score=random.uniform(50, 90),
+                    safety_score=random.uniform(50, 90),
+                    education_score=random.uniform(50, 90),
+                    transportation_score=random.uniform(50, 90),
+                    environment_score=random.uniform(50, 90),
+                    culture_score=random.uniform(50, 90),
+                    governance_score=random.uniform(50, 90),
+                    infrastructure_score=random.uniform(50, 90)
+                )
+                # Calculate overall score
+                weights = {
+                    'economic': 0.20, 'housing': 0.15, 'health': 0.15,
+                    'safety': 0.15, 'education': 0.10, 'transportation': 0.10,
+                    'environment': 0.05, 'culture': 0.05, 'governance': 0.03,
+                    'infrastructure': 0.02
+                }
+                from calculations import calculate_overall_score
+                metrics.overall_score = calculate_overall_score(metrics.to_dict(), weights)
+                
+                db.session.add(metrics)
+        
+        db.session.commit()
+        print("Database seeded successfully!")
+
+if __name__ == '__main__':
+    seed_cities()
+```
+
+### Step 9: Run the Application
+
+```bash
+# Activate virtual environment
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+
+# Seed the database
+python backend/seed_data.py
+
+# Run the Flask backend
+python backend/app.py
+
+# In a separate terminal, serve the frontend
+cd frontend
+python -m http.server 8000
+
+# Access the app at http://localhost:8000
+```
+
+---
+
+## Deployment Considerations
+
+### For Replit Deployment:
+1. Use Replit's built-in PostgreSQL database
+2. Store API keys in Replit Secrets (not .env file)
+3. Use Replit's web hosting for both frontend and backend
+4. Enable CORS properly for production domain
+
+### Environment Variables in Replit:
+- Go to Secrets tab (lock icon)
+- Add: `NUMBEO_API_KEY`, `OPENWEATHER_API_KEY`, `SECRET_KEY`
+
+### Production Checklist:
+- [ ] Replace sample data with real API integrations
+- [ ] Implement rate limiting on API endpoints
+- [ ] Add caching for frequently accessed data
+- [ ] Implement proper error handling and logging
+- [ ] Add user authentication (if needed)
+- [ ] Optimize database queries with indexes
+- [ ] Add API documentation (Swagger/OpenAPI)
+- [ ] Implement data refresh schedules (daily/weekly)
+- [ ] Add monitoring and analytics
+
+---
+
+## Next Steps After MVP
+
+1. **Data Quality**: Replace random sample data with real API integrations
+2. **UI/UX Polish**: Add loading states, error messages, animations
+3. **Mobile Optimization**: Ensure responsive design works on all devices
+4. **Testing**: Write unit tests for calculations and API endpoints
+5. **Documentation**: Create user guide and API documentation
+6. **Performance**: Implement caching, lazy loading, database optimization
+7. **Scale**: Add pagination, virtual scrolling for large datasets
+
+---
+
+## Troubles
