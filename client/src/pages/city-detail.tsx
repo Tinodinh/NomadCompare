@@ -9,6 +9,7 @@ import MetricsTable from "@/components/MetricsTable";
 import CostOfLivingBreakdown from "@/components/CostOfLivingBreakdown";
 import PopulationGrowthChart from "@/components/PopulationGrowthChart";
 import VisitorStatistics from "@/components/VisitorStatistics";
+import MigrationStatistics from "@/components/MigrationStatistics";
 import { ArrowLeft, MapPin, Users } from "lucide-react";
 import { CATEGORY_LABELS } from "@shared/schema";
 import type { CityWithMetrics, DetailedMetric } from "@shared/schema";
@@ -104,6 +105,15 @@ export default function CityDetail() {
     other: 0,
   };
 
+  //todo: remove mock functionality - fetch real migration data from official APIs
+  const mockMigrationData = [
+    { year: 2019, immigration: 45000, emigration: 38000, netMigration: 7000 },
+    { year: 2020, immigration: 42000, emigration: 35000, netMigration: 7000 },
+    { year: 2021, immigration: 48000, emigration: 32000, netMigration: 16000 },
+    { year: 2022, immigration: 52000, emigration: 30000, netMigration: 22000 },
+    { year: 2023, immigration: 55000, emigration: 28000, netMigration: 27000 },
+  ];
+
   const categories = [
     { key: 'economic', value: mockCity.metrics?.economicScore ?? 0 },
     { key: 'housing', value: mockCity.metrics?.housingScore ?? 0 },
@@ -171,8 +181,13 @@ export default function CityDetail() {
 
           <TabsContent value="overview" className="mt-6">
             <div className="space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <PopulationGrowthChart cityName={mockCity.name} data={mockPopulationData} />
+                <MigrationStatistics 
+                  cityName={mockCity.name}
+                  country={mockCity.country}
+                  data={mockMigrationData}
+                />
                 <VisitorStatistics 
                   cityName={mockCity.name}
                   annualVisitors={25800000}
