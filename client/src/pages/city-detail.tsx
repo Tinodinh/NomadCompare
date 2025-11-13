@@ -1,0 +1,206 @@
+import { Link, useRoute } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ScoreBadge from "@/components/ScoreBadge";
+import CategoryScoreBar from "@/components/CategoryScoreBar";
+import RadarChart from "@/components/RadarChart";
+import MetricsTable from "@/components/MetricsTable";
+import { ArrowLeft, MapPin, Users } from "lucide-react";
+import { CATEGORY_LABELS } from "@shared/schema";
+import type { CityWithMetrics, DetailedMetric } from "@shared/schema";
+
+export default function CityDetail() {
+  const [, params] = useRoute("/city/:id");
+
+  //todo: remove mock functionality - fetch city data from API
+  const mockCity: CityWithMetrics = {
+    id: params?.id || '1',
+    name: 'San Francisco',
+    country: 'United States',
+    population: 873965,
+    latitude: 37.7749,
+    longitude: -122.4194,
+    lastUpdated: new Date(),
+    metrics: {
+      id: '1',
+      cityId: '1',
+      economicScore: 85,
+      housingScore: 45,
+      healthScore: 78,
+      safetyScore: 62,
+      educationScore: 88,
+      transportationScore: 72,
+      environmentScore: 68,
+      cultureScore: 92,
+      governanceScore: 75,
+      infrastructureScore: 80,
+      overallScore: 74.5,
+      lastUpdated: new Date(),
+    },
+  };
+
+  const mockDetailedMetrics: DetailedMetric[] = [
+    {
+      id: '1',
+      cityId: '1',
+      metricName: 'Median Household Income',
+      metricValue: 112449,
+      metricUnit: 'USD',
+      category: 'economic',
+      source: 'US Census Bureau',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '2',
+      cityId: '1',
+      metricName: 'Unemployment Rate',
+      metricValue: 3.8,
+      metricUnit: '%',
+      category: 'economic',
+      source: 'BLS',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '3',
+      cityId: '1',
+      metricName: 'Violent Crime Rate',
+      metricValue: 715,
+      metricUnit: 'per 100k',
+      category: 'safety',
+      source: 'FBI UCR',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '4',
+      cityId: '1',
+      metricName: 'Air Quality Index',
+      metricValue: 48,
+      metricUnit: 'AQI',
+      category: 'environment',
+      source: 'EPA',
+      lastUpdated: new Date(),
+    },
+  ];
+
+  const categories = [
+    { key: 'economic', value: mockCity.metrics?.economicScore ?? 0 },
+    { key: 'housing', value: mockCity.metrics?.housingScore ?? 0 },
+    { key: 'health', value: mockCity.metrics?.healthScore ?? 0 },
+    { key: 'safety', value: mockCity.metrics?.safetyScore ?? 0 },
+    { key: 'education', value: mockCity.metrics?.educationScore ?? 0 },
+    { key: 'transportation', value: mockCity.metrics?.transportationScore ?? 0 },
+    { key: 'environment', value: mockCity.metrics?.environmentScore ?? 0 },
+    { key: 'culture', value: mockCity.metrics?.cultureScore ?? 0 },
+    { key: 'governance', value: mockCity.metrics?.governanceScore ?? 0 },
+    { key: 'infrastructure', value: mockCity.metrics?.infrastructureScore ?? 0 },
+  ];
+
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b sticky top-0 bg-background/95 backdrop-blur z-10">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center gap-3">
+            <Link href="/">
+              <Button variant="ghost" size="icon" data-testid="button-back">
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+            </Link>
+            <h1 className="text-2xl font-bold">City Details</h1>
+          </div>
+        </div>
+      </header>
+
+      <main className="container mx-auto px-4 py-8">
+        <Card className="mb-8">
+          <CardHeader>
+            <div className="flex justify-between items-start">
+              <div>
+                <CardTitle className="text-3xl font-bold mb-2">{mockCity.name}</CardTitle>
+                <div className="flex items-center gap-4 text-muted-foreground">
+                  <div className="flex items-center gap-1">
+                    <MapPin className="w-4 h-4" />
+                    <span>{mockCity.country}</span>
+                  </div>
+                  {mockCity.population && (
+                    <div className="flex items-center gap-1">
+                      <Users className="w-4 h-4" />
+                      <span>{mockCity.population.toLocaleString()}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <ScoreBadge score={mockCity.metrics?.overallScore ?? 0} size="lg" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="flex justify-center">
+              <RadarChart metrics={mockCity.metrics} cityName={mockCity.name} size="lg" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Tabs defaultValue="overview" className="w-full">
+          <TabsList className="grid w-full grid-cols-2 lg:grid-cols-4">
+            <TabsTrigger value="overview" data-testid="tab-overview">Overview</TabsTrigger>
+            <TabsTrigger value="categories" data-testid="tab-categories">Categories</TabsTrigger>
+            <TabsTrigger value="metrics" data-testid="tab-metrics">Detailed Metrics</TabsTrigger>
+            <TabsTrigger value="about" data-testid="tab-about">About</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="overview" className="mt-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {categories.map((cat) => (
+                <Card key={cat.key}>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg">
+                      {CATEGORY_LABELS[cat.key as keyof typeof CATEGORY_LABELS]}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <CategoryScoreBar
+                      category=""
+                      score={cat.value}
+                      showValue={true}
+                    />
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="categories" className="mt-6">
+            <div className="space-y-4">
+              {categories.map((cat) => (
+                <CategoryScoreBar
+                  key={cat.key}
+                  category={CATEGORY_LABELS[cat.key as keyof typeof CATEGORY_LABELS]}
+                  score={cat.value}
+                />
+              ))}
+            </div>
+          </TabsContent>
+
+          <TabsContent value="metrics" className="mt-6">
+            <MetricsTable metrics={mockDetailedMetrics} />
+          </TabsContent>
+
+          <TabsContent value="about" className="mt-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>About {mockCity.name}</CardTitle>
+              </CardHeader>
+              <CardContent className="prose dark:prose-invert max-w-none">
+                <p className="text-muted-foreground">
+                  Quality of life data for this city is aggregated from multiple sources including
+                  government databases, international organizations, and local statistics bureaus.
+                  All metrics are normalized to a 0-100 scale for easy comparison.
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  );
+}

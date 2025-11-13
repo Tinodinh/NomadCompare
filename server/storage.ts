@@ -1,37 +1,33 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { type City, type CityWithMetrics, type QualityMetrics, type DetailedMetric } from "@shared/schema";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getCities(): Promise<CityWithMetrics[]>;
+  getCity(id: string): Promise<CityWithMetrics | undefined>;
+  searchCities(query: string): Promise<CityWithMetrics[]>;
 }
 
 export class MemStorage implements IStorage {
-  private users: Map<string, User>;
+  private cities: Map<string, CityWithMetrics>;
 
   constructor() {
-    this.users = new Map();
+    this.cities = new Map();
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getCities(): Promise<CityWithMetrics[]> {
+    return Array.from(this.cities.values());
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
+  async getCity(id: string): Promise<CityWithMetrics | undefined> {
+    return this.cities.get(id);
+  }
+
+  async searchCities(query: string): Promise<CityWithMetrics[]> {
+    const lowerQuery = query.toLowerCase();
+    return Array.from(this.cities.values()).filter(
+      (city) =>
+        city.name.toLowerCase().includes(lowerQuery) ||
+        city.country.toLowerCase().includes(lowerQuery)
     );
-  }
-
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
   }
 }
 
