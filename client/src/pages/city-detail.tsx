@@ -10,6 +10,7 @@ import CostOfLivingBreakdown from "@/components/CostOfLivingBreakdown";
 import PopulationGrowthChart from "@/components/PopulationGrowthChart";
 import VisitorStatistics from "@/components/VisitorStatistics";
 import MigrationStatistics from "@/components/MigrationStatistics";
+import ExpandableCategoryCard from "@/components/ExpandableCategoryCard";
 import { ArrowLeft, MapPin, Users } from "lucide-react";
 import { CATEGORY_LABELS } from "@shared/schema";
 import type { CityWithMetrics, DetailedMetric } from "@shared/schema";
@@ -44,6 +45,7 @@ export default function CityDetail() {
     },
   };
 
+  //todo: remove mock functionality - fetch real detailed metrics from API
   const mockDetailedMetrics: DetailedMetric[] = [
     {
       id: '1',
@@ -68,6 +70,16 @@ export default function CityDetail() {
     {
       id: '3',
       cityId: '1',
+      metricName: 'GDP Growth Rate',
+      metricValue: 4.2,
+      metricUnit: '%',
+      category: 'economic',
+      source: 'BEA',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '4',
+      cityId: '1',
       metricName: 'Violent Crime Rate',
       metricValue: 715,
       metricUnit: 'per 100k',
@@ -76,7 +88,27 @@ export default function CityDetail() {
       lastUpdated: new Date(),
     },
     {
-      id: '4',
+      id: '5',
+      cityId: '1',
+      metricName: 'Property Crime Rate',
+      metricValue: 4250,
+      metricUnit: 'per 100k',
+      category: 'safety',
+      source: 'FBI UCR',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '6',
+      cityId: '1',
+      metricName: 'Police Officers',
+      metricValue: 285,
+      metricUnit: 'per 100k',
+      category: 'safety',
+      source: 'SFPD',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '7',
       cityId: '1',
       metricName: 'Air Quality Index',
       metricValue: 48,
@@ -85,7 +117,101 @@ export default function CityDetail() {
       source: 'EPA',
       lastUpdated: new Date(),
     },
+    {
+      id: '8',
+      cityId: '1',
+      metricName: 'Green Space Coverage',
+      metricValue: 21.3,
+      metricUnit: '%',
+      category: 'environment',
+      source: 'City Planning',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '9',
+      cityId: '1',
+      metricName: 'Median Rent',
+      metricValue: 3200,
+      metricUnit: 'USD/month',
+      category: 'housing',
+      source: 'Zillow',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '10',
+      cityId: '1',
+      metricName: 'Home Ownership Rate',
+      metricValue: 38.5,
+      metricUnit: '%',
+      category: 'housing',
+      source: 'US Census Bureau',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '11',
+      cityId: '1',
+      metricName: 'Average Commute Time',
+      metricValue: 33,
+      metricUnit: 'minutes',
+      category: 'transportation',
+      source: 'US Census Bureau',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '12',
+      cityId: '1',
+      metricName: 'Public Transit Coverage',
+      metricValue: 68,
+      metricUnit: '%',
+      category: 'transportation',
+      source: 'SFMTA',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '13',
+      cityId: '1',
+      metricName: 'Hospitals',
+      metricValue: 320,
+      metricUnit: 'per 100k',
+      category: 'health',
+      source: 'CDC',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '14',
+      cityId: '1',
+      metricName: 'Life Expectancy',
+      metricValue: 83.2,
+      metricUnit: 'years',
+      category: 'health',
+      source: 'County Health Dept',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '15',
+      cityId: '1',
+      metricName: 'High School Graduation Rate',
+      metricValue: 89.5,
+      metricUnit: '%',
+      category: 'education',
+      source: 'State Dept of Education',
+      lastUpdated: new Date(),
+    },
+    {
+      id: '16',
+      cityId: '1',
+      metricName: 'Student-Teacher Ratio',
+      metricValue: 16.2,
+      metricUnit: 'students/teacher',
+      category: 'education',
+      source: 'SFUSD',
+      lastUpdated: new Date(),
+    },
   ];
+
+  const getMetricsForCategory = (category: string): DetailedMetric[] => {
+    return mockDetailedMetrics.filter(m => m.category === category);
+  };
 
   //todo: remove mock functionality - fetch real population growth data
   const mockPopulationData = [
@@ -200,20 +326,12 @@ export default function CityDetail() {
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {categories.map((cat) => (
-                  <Card key={cat.key}>
-                    <CardHeader className="pb-3">
-                      <CardTitle className="text-lg">
-                        {CATEGORY_LABELS[cat.key as keyof typeof CATEGORY_LABELS]}
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <CategoryScoreBar
-                        category=""
-                        score={cat.value}
-                        showValue={true}
-                      />
-                    </CardContent>
-                  </Card>
+                  <ExpandableCategoryCard
+                    key={cat.key}
+                    categoryName={CATEGORY_LABELS[cat.key as keyof typeof CATEGORY_LABELS]}
+                    score={cat.value}
+                    metrics={getMetricsForCategory(cat.key)}
+                  />
                 ))}
               </div>
             </div>
