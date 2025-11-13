@@ -7,6 +7,8 @@ import CategoryScoreBar from "@/components/CategoryScoreBar";
 import RadarChart from "@/components/RadarChart";
 import MetricsTable from "@/components/MetricsTable";
 import CostOfLivingBreakdown from "@/components/CostOfLivingBreakdown";
+import PopulationGrowthChart from "@/components/PopulationGrowthChart";
+import VisitorStatistics from "@/components/VisitorStatistics";
 import { ArrowLeft, MapPin, Users } from "lucide-react";
 import { CATEGORY_LABELS } from "@shared/schema";
 import type { CityWithMetrics, DetailedMetric } from "@shared/schema";
@@ -84,6 +86,24 @@ export default function CityDetail() {
     },
   ];
 
+  //todo: remove mock functionality - fetch real population growth data
+  const mockPopulationData = [
+    { year: 2019, population: 850000 },
+    { year: 2020, population: 855000 },
+    { year: 2021, population: 862000 },
+    { year: 2022, population: 868000 },
+    { year: 2023, population: 873965 },
+  ];
+
+  //todo: remove mock functionality - fetch real visitor data
+  const mockVisitorBreakdown = {
+    tourists: 18000000,
+    digitalNomads: 4200000,
+    retirees: 800000,
+    longTermVisitors: 2800000,
+    other: 0,
+  };
+
   const categories = [
     { key: 'economic', value: mockCity.metrics?.economicScore ?? 0 },
     { key: 'housing', value: mockCity.metrics?.housingScore ?? 0 },
@@ -151,6 +171,16 @@ export default function CityDetail() {
 
           <TabsContent value="overview" className="mt-6">
             <div className="space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <PopulationGrowthChart cityName={mockCity.name} data={mockPopulationData} />
+                <VisitorStatistics 
+                  cityName={mockCity.name}
+                  annualVisitors={25800000}
+                  residentPopulation={mockCity.population || 873965}
+                  breakdown={mockVisitorBreakdown}
+                />
+              </div>
+
               <CostOfLivingBreakdown cityName={mockCity.name} baseCurrency="USD" />
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

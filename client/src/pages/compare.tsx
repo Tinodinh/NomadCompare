@@ -5,6 +5,7 @@ import ComparisonCard from "@/components/ComparisonCard";
 import WeightPanel from "@/components/WeightPanel";
 import RadarChart from "@/components/RadarChart";
 import CostComparisonTable from "@/components/CostComparisonTable";
+import VisitorComparisonTable from "@/components/VisitorComparisonTable";
 import { ArrowLeft, LayoutGrid } from "lucide-react";
 import { DEFAULT_WEIGHTS, CATEGORY_LABELS } from "@shared/schema";
 import type { CityWithMetrics } from "@shared/schema";
@@ -195,6 +196,7 @@ export default function Compare() {
           </div>
 
           <div className="lg:col-span-3 space-y-6">
+            <VisitorComparisonTable cities={sortedCities} />
             <CostComparisonTable cities={sortedCities} />
             
             {showRadarView ? (
