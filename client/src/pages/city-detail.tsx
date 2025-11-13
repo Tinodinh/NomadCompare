@@ -6,6 +6,7 @@ import ScoreBadge from "@/components/ScoreBadge";
 import CategoryScoreBar from "@/components/CategoryScoreBar";
 import RadarChart from "@/components/RadarChart";
 import MetricsTable from "@/components/MetricsTable";
+import CostOfLivingBreakdown from "@/components/CostOfLivingBreakdown";
 import { ArrowLeft, MapPin, Users } from "lucide-react";
 import { CATEGORY_LABELS } from "@shared/schema";
 import type { CityWithMetrics, DetailedMetric } from "@shared/schema";
@@ -149,23 +150,27 @@ export default function CityDetail() {
           </TabsList>
 
           <TabsContent value="overview" className="mt-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {categories.map((cat) => (
-                <Card key={cat.key}>
-                  <CardHeader className="pb-3">
-                    <CardTitle className="text-lg">
-                      {CATEGORY_LABELS[cat.key as keyof typeof CATEGORY_LABELS]}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <CategoryScoreBar
-                      category=""
-                      score={cat.value}
-                      showValue={true}
-                    />
-                  </CardContent>
-                </Card>
-              ))}
+            <div className="space-y-6">
+              <CostOfLivingBreakdown cityName={mockCity.name} baseCurrency="USD" />
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {categories.map((cat) => (
+                  <Card key={cat.key}>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-lg">
+                        {CATEGORY_LABELS[cat.key as keyof typeof CATEGORY_LABELS]}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <CategoryScoreBar
+                        category=""
+                        score={cat.value}
+                        showValue={true}
+                      />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
             </div>
           </TabsContent>
 
