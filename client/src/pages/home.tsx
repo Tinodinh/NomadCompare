@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import CitySearch from "@/components/CitySearch";
-import CityCard from "@/components/CityCard";
+import GlobeVisualization from "@/components/GlobeVisualization";
 import type { CityWithMetrics } from "@shared/schema";
-import { ArrowRight, Globe } from "lucide-react";
+import { Globe, AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 // Transform API city data to CityWithMetrics format
 interface ApiCityData {
@@ -54,24 +53,41 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCities, setSelectedCities] = useState<CityWithMetrics[]>([]);
 
-  // Fetch cities from API based on search query
-  const { data: searchData, isLoading } = useQuery<{ cities: ApiCityData[]; total: number; totalAvailable: number }>({
+  // Fetch all cities for the globe (larger limit)
+  const { data: allCitiesData, isLoading: isLoadingAll } = useQuery<{ cities: ApiCityData[]; total: number; totalAvailable: number }>({
+    queryKey: ['/api/cities/search', 'all'],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      params.set('limit', '500'); // Get all cities for globe
+      const res = await fetch(`/api/cities/search?${params.toString()}`);
+      if (!res.ok) throw new Error('Failed to fetch cities');
+      return res.json();
+    },
+    staleTime: 60000, // Cache for 1 minute
+  });
+
+  // Fetch filtered cities when searching
+  const { data: searchData, isLoading: isSearching } = useQuery<{ cities: ApiCityData[]; total: number; totalAvailable: number }>({
     queryKey: ['/api/cities/search', searchQuery],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (searchQuery.trim()) {
         params.set('q', searchQuery.trim());
       }
-      params.set('limit', '30');
+      params.set('limit', '500');
       const res = await fetch(`/api/cities/search?${params.toString()}`);
       if (!res.ok) throw new Error('Failed to search cities');
       return res.json();
     },
-    staleTime: 30000, // Cache for 30 seconds
+    enabled: !!searchQuery.trim(),
+    staleTime: 30000,
   });
 
-  const cities = searchData?.cities?.map(transformToCityWithMetrics) ?? [];
-  const totalAvailable = searchData?.totalAvailable ?? 0;
+  // Use search results if searching, otherwise show all
+  const displayData = searchQuery.trim() ? searchData : allCitiesData;
+  const cities = displayData?.cities?.map(transformToCityWithMetrics) ?? [];
+  const totalAvailable = allCitiesData?.totalAvailable ?? 0;
+  const isLoading = isLoadingAll || (searchQuery.trim() && isSearching);
 
   const handleToggleCity = (city: CityWithMetrics) => {
     setSelectedCities(prev => {
@@ -80,7 +96,6 @@ export default function Home() {
         return prev.filter(c => c.id !== city.id);
       }
       if (prev.length >= 5) {
-        alert('You can compare up to 5 cities');
         return prev;
       }
       return [...prev, city];
@@ -92,85 +107,58 @@ export default function Home() {
       <header className="border-b sticky top-0 bg-background/95 backdrop-blur z-10">
         <div className="container mx-auto px-4 py-4">
           <div className="flex flex-wrap justify-between items-center gap-2">
-            <h1 className="text-2xl font-bold text-foreground">City Life Comparison</h1>
-            {selectedCities.length > 0 && (
-              <Link href="/compare">
-                <Button data-testid="button-compare-cities">
-                  Compare {selectedCities.length} {selectedCities.length === 1 ? 'City' : 'Cities'}
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </Link>
-            )}
+            <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
+              <Globe className="w-6 h-6 text-primary" />
+              City Life Comparison
+            </h1>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8">
-        <div className="mb-8 text-center">
-          <h2 className="text-3xl font-bold mb-3">Compare Quality of Life Across Cities</h2>
-          <p className="text-lg text-muted-foreground mb-2">
-            Select up to 5 cities to compare economic, safety, health, and lifestyle metrics
+      <main className="container mx-auto px-4 py-6">
+        <div className="mb-6 text-center">
+          <h2 className="text-3xl font-bold mb-3">Explore Quality of Life Worldwide</h2>
+          <p className="text-lg text-muted-foreground mb-4">
+            Click cities on the globe to compare up to 5 destinations
           </p>
-          <p className="text-sm text-muted-foreground mb-6 flex items-center justify-center gap-1">
-            <Globe className="w-4 h-4" />
-            {totalAvailable} cities available worldwide
-          </p>
-          <CitySearch onSearch={setSearchQuery} />
+          <div className="max-w-md mx-auto">
+            <CitySearch onSearch={setSearchQuery} placeholder="Search cities to highlight..." />
+          </div>
+          {searchQuery.trim() && cities.length > 0 && (
+            <p className="text-sm text-muted-foreground mt-2">
+              Showing {cities.length} cities matching "{searchQuery}"
+            </p>
+          )}
         </div>
 
-        {selectedCities.length > 0 && (
-          <div className="mb-6 p-4 bg-primary/5 border border-primary/20 rounded-lg">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm font-medium">
-                Selected: {selectedCities.map(c => c.name).join(', ')}
-              </p>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setSelectedCities([])}
-                data-testid="button-clear-selection"
-              >
-                Clear All
-              </Button>
-            </div>
-          </div>
-        )}
-
         {isLoading ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[1, 2, 3, 4, 5, 6].map(i => (
-              <div key={i} className="border rounded-lg p-4">
-                <Skeleton className="h-6 w-3/4 mb-2" />
-                <Skeleton className="h-4 w-1/2 mb-4" />
-                <Skeleton className="h-20 w-full mb-4" />
-                <Skeleton className="h-8 w-full" />
-              </div>
-            ))}
+          <div className="flex flex-col items-center justify-center py-20">
+            <div className="w-64 h-64 rounded-full bg-muted animate-pulse mb-4" />
+            <Skeleton className="h-6 w-48 mb-2" />
+            <Skeleton className="h-4 w-32" />
           </div>
+        ) : cities.length === 0 && searchQuery.trim() ? (
+          <Alert className="max-w-md mx-auto">
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              No cities found matching "{searchQuery}". Try a different search term.
+            </AlertDescription>
+          </Alert>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {cities.map(city => (
-              <CityCard
-                key={city.id}
-                city={city}
-                isSelected={selectedCities.some(c => c.id === city.id)}
-                onToggleSelect={handleToggleCity}
-              />
-            ))}
-          </div>
+          <GlobeVisualization
+            cities={cities}
+            selectedCities={selectedCities}
+            onToggleSelect={handleToggleCity}
+            maxSelections={5}
+          />
         )}
 
-        {!isLoading && cities.length === 0 && (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">No cities found matching your search.</p>
-          </div>
-        )}
-
-        {!isLoading && searchQuery && cities.length > 0 && (
-          <div className="text-center mt-6 text-sm text-muted-foreground">
-            Showing {cities.length} result{cities.length !== 1 ? 's' : ''} for "{searchQuery}"
-          </div>
-        )}
+        <div className="mt-8 text-center text-sm text-muted-foreground">
+          <p className="flex items-center justify-center gap-1">
+            <Globe className="w-4 h-4" />
+            {totalAvailable} cities available worldwide including major metros, tourism hotspots, and digital nomad destinations
+          </p>
+        </div>
       </main>
     </div>
   );
