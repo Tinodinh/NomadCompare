@@ -12,6 +12,9 @@ export interface CostCategory {
   label: string;
   items: CostItem[];
   averageCost: number;
+  budgetCost: number;
+  valueCost: number;
+  luxuryCost: number;
 }
 
 export interface CostItem {
@@ -19,6 +22,9 @@ export interface CostItem {
   averagePrice: number;
   minPrice?: number;
   maxPrice?: number;
+  budgetPrice: number;
+  valuePrice: number;
+  luxuryPrice: number;
 }
 
 export interface CostOfLivingData {
@@ -27,6 +33,9 @@ export interface CostOfLivingData {
   currency: string;
   categories: CostCategory[];
   totalMonthlyCost: number;
+  budgetTotal: number;
+  valueTotal: number;
+  luxuryTotal: number;
   source: string;
   lastUpdated: Date;
   isLiveData: boolean;
@@ -166,6 +175,18 @@ async function cacheCostData(data: any, cityName: string, country: string): Prom
   }
 }
 
+function calculateTierPrices(minPrice: number | undefined, maxPrice: number | undefined, avgPrice: number): { budget: number; value: number; luxury: number } {
+  const min = minPrice ?? avgPrice * 0.7;
+  const max = maxPrice ?? avgPrice * 1.3;
+  const range = max - min;
+  
+  return {
+    budget: min + range * 0.17,
+    value: min + range * 0.5,
+    luxury: min + range * 0.83,
+  };
+}
+
 async function formatCachedData(
   cachedData: any[],
   cityName: string,
@@ -192,26 +213,44 @@ async function formatCachedData(
       if (maxPrice) maxPrice = await convertCurrency(maxPrice, baseCurrency, targetCurrency);
     }
     
+    const tiers = calculateTierPrices(minPrice, maxPrice, avgPrice);
+    
     categoryMap[item.category].push({
       name: item.itemName,
       averagePrice: avgPrice,
       minPrice,
       maxPrice,
+      budgetPrice: tiers.budget,
+      valuePrice: tiers.value,
+      luxuryPrice: tiers.luxury,
     });
   }
 
   let totalMonthlyCost = 0;
+  let budgetTotal = 0;
+  let valueTotal = 0;
+  let luxuryTotal = 0;
   
   for (const cat of COST_CATEGORIES) {
     const items = categoryMap[cat.key] || [];
     const avgCost = items.reduce((sum, item) => sum + item.averagePrice, 0);
+    const budgetCost = items.reduce((sum, item) => sum + item.budgetPrice, 0);
+    const valueCost = items.reduce((sum, item) => sum + item.valuePrice, 0);
+    const luxuryCost = items.reduce((sum, item) => sum + item.luxuryPrice, 0);
+    
     totalMonthlyCost += avgCost;
+    budgetTotal += budgetCost;
+    valueTotal += valueCost;
+    luxuryTotal += luxuryCost;
     
     categories.push({
       category: cat.key,
       label: cat.label,
       items,
       averageCost: avgCost,
+      budgetCost,
+      valueCost,
+      luxuryCost,
     });
   }
 
@@ -221,6 +260,9 @@ async function formatCachedData(
     currency: targetCurrency,
     categories,
     totalMonthlyCost,
+    budgetTotal,
+    valueTotal,
+    luxuryTotal,
     source: cachedData[0]?.source || "Cached Data",
     lastUpdated: cachedData[0]?.fetchedAt || new Date(),
     isLiveData,
@@ -236,11 +278,17 @@ async function formatCostData(
 ): Promise<CostOfLivingData> {
   const categories: CostCategory[] = [];
   let totalMonthlyCost = 0;
+  let budgetTotal = 0;
+  let valueTotal = 0;
+  let luxuryTotal = 0;
   const baseCurrency = data.currency || "USD";
 
   for (const cat of data.categories) {
     const items: CostItem[] = [];
     let categoryTotal = 0;
+    let categoryBudget = 0;
+    let categoryValue = 0;
+    let categoryLuxury = 0;
     
     for (const item of cat.items) {
       let avgPrice = item.averagePrice;
@@ -253,22 +301,36 @@ async function formatCostData(
         if (maxPrice) maxPrice = await convertCurrency(maxPrice, baseCurrency, targetCurrency);
       }
       
+      const tiers = calculateTierPrices(minPrice, maxPrice, avgPrice);
+      
       items.push({
         name: item.name,
         averagePrice: avgPrice,
         minPrice,
         maxPrice,
+        budgetPrice: tiers.budget,
+        valuePrice: tiers.value,
+        luxuryPrice: tiers.luxury,
       });
       categoryTotal += avgPrice;
+      categoryBudget += tiers.budget;
+      categoryValue += tiers.value;
+      categoryLuxury += tiers.luxury;
     }
     
     totalMonthlyCost += categoryTotal;
+    budgetTotal += categoryBudget;
+    valueTotal += categoryValue;
+    luxuryTotal += categoryLuxury;
     
     categories.push({
       category: cat.key,
       label: cat.label,
       items,
       averageCost: categoryTotal,
+      budgetCost: categoryBudget,
+      valueCost: categoryValue,
+      luxuryCost: categoryLuxury,
     });
   }
 
@@ -278,6 +340,9 @@ async function formatCostData(
     currency: targetCurrency,
     categories,
     totalMonthlyCost,
+    budgetTotal,
+    valueTotal,
+    luxuryTotal,
     source: data.source,
     lastUpdated: new Date(),
     isLiveData,

@@ -8,14 +8,14 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useState, useEffect } from "react";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { 
   DollarSign, 
   Home, 
   ShoppingCart, 
   Wifi, 
-  Smartphone, 
   Zap, 
   Heart,
   Bus,
@@ -24,7 +24,10 @@ import {
   Minus,
   RefreshCw,
   AlertCircle,
-  PartyPopper
+  PartyPopper,
+  Wallet,
+  Scale,
+  Crown
 } from "lucide-react";
 
 interface Currency {
@@ -38,6 +41,9 @@ interface CostItem {
   averagePrice: number;
   minPrice?: number;
   maxPrice?: number;
+  budgetPrice: number;
+  valuePrice: number;
+  luxuryPrice: number;
 }
 
 interface CostCategory {
@@ -45,6 +51,9 @@ interface CostCategory {
   label: string;
   items: CostItem[];
   averageCost: number;
+  budgetCost: number;
+  valueCost: number;
+  luxuryCost: number;
 }
 
 interface CostOfLivingData {
@@ -53,6 +62,9 @@ interface CostOfLivingData {
   currency: string;
   categories: CostCategory[];
   totalMonthlyCost: number;
+  budgetTotal: number;
+  valueTotal: number;
+  luxuryTotal: number;
   source: string;
   lastUpdated: string;
   isLiveData: boolean;
@@ -72,6 +84,8 @@ interface CostOfLivingBreakdownProps {
   baseCurrency?: string;
 }
 
+type LifestyleMode = "budget" | "value" | "luxury";
+
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   rent: <Home className="w-4 h-4" />,
   food: <ShoppingCart className="w-4 h-4" />,
@@ -82,6 +96,27 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   entertainment: <PartyPopper className="w-4 h-4" />,
 };
 
+const LIFESTYLE_MODES = [
+  { 
+    value: "budget" as LifestyleMode, 
+    label: "Budget", 
+    icon: <Wallet className="w-4 h-4" />,
+    description: "Lower third of cost range"
+  },
+  { 
+    value: "value" as LifestyleMode, 
+    label: "Value", 
+    icon: <Scale className="w-4 h-4" />,
+    description: "Middle range costs"
+  },
+  { 
+    value: "luxury" as LifestyleMode, 
+    label: "Luxury", 
+    icon: <Crown className="w-4 h-4" />,
+    description: "Upper third of cost range"
+  },
+];
+
 export default function CostOfLivingBreakdown({ 
   cityName, 
   country = "United States",
@@ -89,6 +124,7 @@ export default function CostOfLivingBreakdown({
 }: CostOfLivingBreakdownProps) {
   const [homeCurrency, setHomeCurrency] = useState(baseCurrency);
   const [displayCurrency, setDisplayCurrency] = useState(baseCurrency);
+  const [lifestyleMode, setLifestyleMode] = useState<LifestyleMode>("value");
 
   const { data: currencies } = useQuery<{ currencies: Currency[] }>({
     queryKey: ['/api/currencies'],
@@ -129,6 +165,23 @@ export default function CostOfLivingBreakdown({
     return amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
 
+  const getCategoryCostByMode = (category: CostCategory): number => {
+    switch (lifestyleMode) {
+      case "budget": return category.budgetCost;
+      case "luxury": return category.luxuryCost;
+      default: return category.valueCost;
+    }
+  };
+
+  const getTotalByMode = (): number => {
+    if (!costData) return 0;
+    switch (lifestyleMode) {
+      case "budget": return costData.budgetTotal;
+      case "luxury": return costData.luxuryTotal;
+      default: return costData.valueTotal;
+    }
+  };
+
   if (costLoading) {
     return (
       <Card data-testid="cost-of-living-breakdown">
@@ -159,6 +212,8 @@ export default function CostOfLivingBreakdown({
       </Card>
     );
   }
+
+  const currentModeInfo = LIFESTYLE_MODES.find(m => m.value === lifestyleMode);
 
   return (
     <Card data-testid="cost-of-living-breakdown">
@@ -221,6 +276,33 @@ export default function CostOfLivingBreakdown({
           </div>
         </div>
 
+        <div className="mt-4">
+          <p className="text-xs text-muted-foreground mb-2">Lifestyle mode:</p>
+          <ToggleGroup 
+            type="single" 
+            value={lifestyleMode} 
+            onValueChange={(val) => val && setLifestyleMode(val as LifestyleMode)}
+            className="justify-start"
+            data-testid="lifestyle-mode-selector"
+          >
+            {LIFESTYLE_MODES.map((mode) => (
+              <ToggleGroupItem 
+                key={mode.value} 
+                value={mode.value}
+                aria-label={mode.label}
+                className="gap-1.5 px-3"
+                data-testid={`lifestyle-mode-${mode.value}`}
+              >
+                {mode.icon}
+                <span className="text-sm">{mode.label}</span>
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p className="text-xs text-muted-foreground mt-1">
+            {currentModeInfo?.description}
+          </p>
+        </div>
+
         {strengthData && homeCurrency !== displayCurrency && (
           <div className={`mt-4 p-3 rounded-lg border ${
             strengthData.isStronger 
@@ -253,7 +335,7 @@ export default function CostOfLivingBreakdown({
       </CardHeader>
       
       <CardContent className="space-y-3">
-        {costData?.categories?.map((category, index) => (
+        {costData?.categories?.map((category) => (
           <div
             key={category.category}
             className="flex justify-between items-center py-2 border-b last:border-b-0"
@@ -272,11 +354,11 @@ export default function CostOfLivingBreakdown({
             </div>
             <div className="text-right">
               <span className="text-sm font-semibold">
-                {getCurrencySymbol(displayCurrency)}{formatAmount(category.averageCost)}
+                {getCurrencySymbol(displayCurrency)}{formatAmount(getCategoryCostByMode(category))}
               </span>
-              {category.items[0]?.minPrice && category.items[0]?.maxPrice && (
+              {lifestyleMode === "value" && category.items[0]?.minPrice && category.items[0]?.maxPrice && (
                 <p className="text-xs text-muted-foreground">
-                  Range: {getCurrencySymbol(displayCurrency)}{formatAmount(category.items[0].minPrice)} - {getCurrencySymbol(displayCurrency)}{formatAmount(category.items[0].maxPrice)}
+                  Range: {getCurrencySymbol(displayCurrency)}{formatAmount(category.budgetCost)} - {getCurrencySymbol(displayCurrency)}{formatAmount(category.luxuryCost)}
                 </p>
               )}
             </div>
@@ -284,21 +366,34 @@ export default function CostOfLivingBreakdown({
         ))}
         
         <div className="pt-3 border-t-2 flex justify-between items-center">
-          <span className="text-base font-bold">Total Monthly Cost</span>
-          <span className="text-lg font-bold text-primary">
+          <div>
+            <span className="text-base font-bold">Total Monthly Cost</span>
+            <p className="text-xs text-muted-foreground capitalize">({lifestyleMode} lifestyle)</p>
+          </div>
+          <span className="text-lg font-bold text-primary" data-testid="total-monthly-cost">
             {getCurrencySymbol(displayCurrency)}
-            {formatAmount(costData?.totalMonthlyCost || 0)}
+            {formatAmount(getTotalByMode())}
           </span>
         </div>
 
-        {homeCurrency !== displayCurrency && costData?.totalMonthlyCost && (
+        {lifestyleMode === "value" && costData && (
+          <div className="bg-muted/50 rounded-lg p-3 mt-2">
+            <p className="text-xs text-muted-foreground text-center">
+              <span className="font-medium">Budget:</span> {getCurrencySymbol(displayCurrency)}{formatAmount(costData.budgetTotal)} 
+              {" | "}
+              <span className="font-medium">Luxury:</span> {getCurrencySymbol(displayCurrency)}{formatAmount(costData.luxuryTotal)}
+            </p>
+          </div>
+        )}
+
+        {homeCurrency !== displayCurrency && (
           <div className="text-center pt-2 space-y-1">
             <p className="text-sm font-medium">
               In your currency ({homeCurrency}): approximately{' '}
               <span className="text-primary font-bold">
                 {getCurrencySymbol(homeCurrency)}
                 {formatAmount(
-                  costData.totalMonthlyCost / 
+                  getTotalByMode() / 
                   (strengthData ? Math.pow(1 + strengthData.percentDifference / 100, -1) : 1)
                 )}
               </span>
