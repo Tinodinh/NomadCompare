@@ -13,7 +13,9 @@ Preferred communication style: Simple, everyday language.
 ### Frontend Architecture
 - **Framework**: React with TypeScript, bundled with Vite
 - **Routing**: Wouter (lightweight React router)
-- **State Management**: TanStack React Query for server state
+- **State Management**: 
+  - TanStack React Query for server state
+  - SelectedCitiesContext for cross-page city selection (max 5 cities, persists to localStorage)
 - **UI Components**: shadcn/ui component library built on Radix UI primitives
 - **Styling**: Tailwind CSS with custom design tokens following Material Design 3 principles
 - **Typography**: Inter font via Google Fonts
