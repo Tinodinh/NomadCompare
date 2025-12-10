@@ -57,9 +57,11 @@ Preferred communication style: Simple, everyday language.
 - "Modeled Scores" badge displayed on ComparisonCard when metrics are modeled estimates
 
 **Globe Visual Encodings**
+- 3D Interactive Globe: Uses react-globe.gl with dynamic ESM import (fallback to city grid if WebGL unavailable)
 - Color: Growth rate diverging palette (red=declining <-0.1%, yellow=flat, green=growing >0.5%)
 - Bubble Size: Population tier (mega=largest, town=smallest)
 - Tooltip: Shows city name, country, population, tier, and growth rate
+- Auto-rotation with pause on user interaction
 
 **Lifestyle Mode & Cost Visualization**
 - Budget/Value/Luxury tiers showing lower third, middle, and upper third of cost ranges

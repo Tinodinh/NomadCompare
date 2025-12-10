@@ -2,18 +2,10 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Users, TrendingUp, TrendingDown, Minus, MapPin, X, Globe as GlobeIcon, Info } from "lucide-react";
+import { Users, TrendingUp, TrendingDown, Minus, MapPin, X, Globe as GlobeIcon, Info, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import type { CityWithMetrics, PopulationTier } from "@shared/schema";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-
-// Dynamically import Globe to handle SSR and WebGL issues
-let Globe: any = null;
-try {
-  Globe = require("react-globe.gl").default;
-} catch (e) {
-  console.warn("react-globe.gl failed to load");
-}
 
 // Check if WebGL is available
 function isWebGLAvailable(): boolean {
@@ -280,6 +272,8 @@ export default function GlobeVisualization({
   const [isInteracting, setIsInteracting] = useState(false);
   const autoRotateTimeout = useRef<NodeJS.Timeout | null>(null);
   const [webGLAvailable, setWebGLAvailable] = useState<boolean | null>(null);
+  const [GlobeComponent, setGlobeComponent] = useState<any>(null);
+  const [isLoadingGlobe, setIsLoadingGlobe] = useState(true);
 
   // Convert cities to globe points (filter out cities without coordinates)
   const cityPoints: CityPoint[] = useMemo(() => {
@@ -307,9 +301,47 @@ export default function GlobeVisualization({
       });
   }, [cities]);
 
-  // Check WebGL availability on mount
+  // Dynamically load react-globe.gl and check WebGL availability on mount
   useEffect(() => {
-    setWebGLAvailable(isWebGLAvailable() && Globe !== null);
+    let mounted = true;
+    
+    const loadGlobe = async () => {
+      if (typeof window === 'undefined') {
+        if (mounted) {
+          setWebGLAvailable(false);
+          setIsLoadingGlobe(false);
+        }
+        return;
+      }
+      
+      // Check WebGL first
+      if (!isWebGLAvailable()) {
+        if (mounted) {
+          setWebGLAvailable(false);
+          setIsLoadingGlobe(false);
+        }
+        return;
+      }
+      
+      try {
+        const module = await import('react-globe.gl');
+        if (mounted) {
+          setGlobeComponent(() => module.default);
+          setWebGLAvailable(true);
+          setIsLoadingGlobe(false);
+        }
+      } catch (e) {
+        console.warn('Failed to load react-globe.gl:', e);
+        if (mounted) {
+          setWebGLAvailable(false);
+          setIsLoadingGlobe(false);
+        }
+      }
+    };
+    
+    loadGlobe();
+    
+    return () => { mounted = false; };
   }, []);
 
   // Handle container resize
@@ -412,13 +444,13 @@ export default function GlobeVisualization({
     );
   }
 
-  // Still checking WebGL availability
-  if (webGLAvailable === null) {
+  // Still loading globe or checking WebGL availability
+  if (webGLAvailable === null || isLoadingGlobe || !GlobeComponent) {
     return (
       <div className="flex items-center justify-center h-96" data-testid="globe-container">
         <div className="text-center">
-          <GlobeIcon className="w-12 h-12 mx-auto mb-4 text-muted-foreground animate-pulse" />
-          <p className="text-muted-foreground">Loading globe...</p>
+          <Loader2 className="w-12 h-12 mx-auto mb-4 text-muted-foreground animate-spin" />
+          <p className="text-muted-foreground">Loading 3D globe...</p>
         </div>
       </div>
     );
@@ -439,7 +471,7 @@ export default function GlobeVisualization({
         onTouchStart={handleInteractionStart}
         onTouchEnd={handleInteractionEnd}
       >
-        <Globe
+        <GlobeComponent
           ref={globeRef}
           width={dimensions.width}
           height={dimensions.height}
@@ -461,34 +493,26 @@ export default function GlobeVisualization({
 
         {/* Legend */}
         <div className="absolute bottom-4 left-4 p-3 bg-background/90 backdrop-blur-sm rounded-lg border shadow-lg" data-testid="globe-legend">
-          <div className="text-xs font-medium mb-2">Safety Score</div>
+          <div className="text-xs font-medium mb-2">Population Growth</div>
           <div className="flex gap-2 items-center text-xs">
             <div className="flex items-center gap-1">
               <div className="w-3 h-3 rounded-full bg-red-500"></div>
-              <span>&lt;50</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-3 rounded-full bg-orange-500"></div>
-              <span>50-59</span>
+              <span>Decline</span>
             </div>
             <div className="flex items-center gap-1">
               <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-              <span>60-69</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-3 rounded-full bg-lime-500"></div>
-              <span>70-79</span>
+              <span>Stable</span>
             </div>
             <div className="flex items-center gap-1">
               <div className="w-3 h-3 rounded-full bg-green-500"></div>
-              <span>80+</span>
+              <span>Growth</span>
             </div>
           </div>
-          <div className="text-xs font-medium mt-3 mb-1">Population Size</div>
+          <div className="text-xs font-medium mt-3 mb-1">City Size Tier</div>
           <div className="flex gap-3 items-center text-xs">
             <div className="flex items-center gap-1">
               <div className="w-2 h-2 rounded-full bg-muted-foreground"></div>
-              <span>Small</span>
+              <span>Town</span>
             </div>
             <div className="flex items-center gap-1">
               <div className="w-3 h-3 rounded-full bg-muted-foreground"></div>
@@ -496,7 +520,7 @@ export default function GlobeVisualization({
             </div>
             <div className="flex items-center gap-1">
               <div className="w-4 h-4 rounded-full bg-muted-foreground"></div>
-              <span>Large</span>
+              <span>Mega</span>
             </div>
           </div>
         </div>
