@@ -9,6 +9,14 @@ import {
 } from "./services/currencyService";
 import { getCostOfLiving, getApiUsageStats } from "./services/costOfLivingService";
 import { getVisaData, getAllCountriesWithVisaData, getWelcomeScoreRanking, getCountryByCity } from "./services/visaService";
+import { 
+  searchCities, 
+  getCityById, 
+  getCityByName,
+  getFeaturedCities, 
+  getCitiesByCountry,
+  TOTAL_CITIES 
+} from "./services/cityDataService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/currencies", async (req, res) => {
@@ -106,6 +114,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Visa ranking error:", error);
       res.status(500).json({ error: "Failed to fetch visa ranking" });
+    }
+  });
+
+  // City search and data endpoints
+  app.get("/api/cities/search", async (req, res) => {
+    try {
+      const query = (req.query.q as string) || "";
+      const limit = parseInt(req.query.limit as string) || 20;
+      const results = searchCities(query, limit);
+      res.json({ 
+        cities: results, 
+        total: results.length,
+        totalAvailable: TOTAL_CITIES 
+      });
+    } catch (error) {
+      console.error("City search error:", error);
+      res.status(500).json({ error: "Failed to search cities" });
+    }
+  });
+
+  app.get("/api/cities/featured", async (req, res) => {
+    try {
+      const limit = parseInt(req.query.limit as string) || 12;
+      const cities = getFeaturedCities(limit);
+      res.json({ cities, totalAvailable: TOTAL_CITIES });
+    } catch (error) {
+      console.error("Featured cities error:", error);
+      res.status(500).json({ error: "Failed to fetch featured cities" });
+    }
+  });
+
+  app.get("/api/cities/by-country/:country", async (req, res) => {
+    try {
+      const { country } = req.params;
+      const cities = getCitiesByCountry(country);
+      res.json({ cities, country });
+    } catch (error) {
+      console.error("Cities by country error:", error);
+      res.status(500).json({ error: "Failed to fetch cities by country" });
+    }
+  });
+
+  app.get("/api/cities/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const city = getCityById(id);
+      if (!city) {
+        // Try to find by name
+        const cityByName = getCityByName(id);
+        if (cityByName) {
+          res.json(cityByName);
+          return;
+        }
+        res.status(404).json({ error: "City not found" });
+        return;
+      }
+      res.json(city);
+    } catch (error) {
+      console.error("City detail error:", error);
+      res.status(500).json({ error: "Failed to fetch city data" });
     }
   });
 
