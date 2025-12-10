@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
-import type { CityWithMetrics } from '@shared/schema';
+import type { CityWithMetrics, PopulationTier, DataSourceInfo } from '@shared/schema';
 
 interface SelectedCitiesContextType {
   selectedCities: CityWithMetrics[];
@@ -23,9 +23,13 @@ interface ApiCityData {
   name: string;
   country: string;
   population: number;
+  populationGrowthPct?: number;
+  populationTier?: PopulationTier;
   latitude: number;
   longitude: number;
   region?: string;
+  dataSource?: DataSourceInfo;
+  metricsDataSource?: DataSourceInfo;
   metrics: {
     economicScore: number;
     housingScore: number;
@@ -47,9 +51,13 @@ function transformToCityWithMetrics(city: ApiCityData): CityWithMetrics {
     name: city.name,
     country: city.country,
     population: city.population,
+    populationGrowthPct: city.populationGrowthPct,
+    populationTier: city.populationTier,
     latitude: city.latitude,
     longitude: city.longitude,
     lastUpdated: new Date(),
+    dataSource: city.dataSource,
+    metricsDataSource: city.metricsDataSource,
     metrics: {
       id: city.id,
       cityId: city.id,

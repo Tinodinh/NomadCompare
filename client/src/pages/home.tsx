@@ -14,9 +14,23 @@ interface ApiCityData {
   name: string;
   country: string;
   population: number;
+  populationGrowthPct?: number;
+  populationTier?: string;
   latitude: number;
   longitude: number;
   region?: string;
+  dataSource?: {
+    source: string;
+    reliability: string;
+    lastUpdated: string;
+    notes?: string;
+  };
+  metricsDataSource?: {
+    source: string;
+    reliability: string;
+    lastUpdated: string;
+    notes?: string;
+  };
   metrics: {
     economicScore: number;
     housingScore: number;
@@ -38,9 +52,13 @@ function transformToCityWithMetrics(city: ApiCityData): CityWithMetrics {
     name: city.name,
     country: city.country,
     population: city.population,
+    populationGrowthPct: city.populationGrowthPct,
+    populationTier: city.populationTier as any,
     latitude: city.latitude,
     longitude: city.longitude,
     lastUpdated: new Date(),
+    dataSource: city.dataSource as any,
+    metricsDataSource: city.metricsDataSource as any,
     metrics: {
       id: city.id,
       cityId: city.id,

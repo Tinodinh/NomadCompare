@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Users, TrendingUp, MapPin, X, Globe as GlobeIcon } from "lucide-react";
+import { Users, TrendingUp, TrendingDown, Minus, MapPin, X, Globe as GlobeIcon, Info } from "lucide-react";
 import { Link } from "wouter";
-import type { CityWithMetrics } from "@shared/schema";
+import type { CityWithMetrics, PopulationTier } from "@shared/schema";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Dynamically import Globe to handle SSR and WebGL issues
 let Globe: any = null;
@@ -42,32 +43,56 @@ interface CityPoint {
   lat: number;
   lng: number;
   population: number;
-  safetyScore: number;
+  populationGrowthPct: number;
+  populationTier: PopulationTier;
   overallScore: number;
-  visitors: number;
-  visitorRatio: number;
   color: string;
   size: number;
   city: CityWithMetrics;
 }
 
-// Get color based on safety score (red = low, yellow = medium, green = high)
-function getScoreColor(score: number): string {
-  if (score >= 80) return "#22c55e"; // green-500
-  if (score >= 70) return "#84cc16"; // lime-500
-  if (score >= 60) return "#eab308"; // yellow-500
-  if (score >= 50) return "#f97316"; // orange-500
-  return "#ef4444"; // red-500
+// Get color based on population growth rate (diverging palette)
+// Red = decline, Yellow = stable, Green = growth
+function getGrowthColor(growthPct: number): string {
+  if (growthPct <= -0.5) return "#ef4444";   // red-500 (significant decline)
+  if (growthPct <= -0.1) return "#f97316";   // orange-500 (mild decline)
+  if (growthPct <= 0.5) return "#eab308";    // yellow-500 (stable)
+  if (growthPct <= 1.5) return "#84cc16";    // lime-500 (moderate growth)
+  if (growthPct <= 2.5) return "#22c55e";    // green-500 (strong growth)
+  return "#10b981";                           // emerald-500 (rapid growth)
 }
 
 // Get bubble size based on population tier
-function getPopulationSize(population: number): number {
-  if (population >= 10000000) return 1.2; // Mega city (10M+)
-  if (population >= 5000000) return 1.0; // Large city (5-10M)
-  if (population >= 1000000) return 0.8; // Major city (1-5M)
-  if (population >= 500000) return 0.6; // Medium city (500K-1M)
-  if (population >= 100000) return 0.45; // Small city (100K-500K)
-  return 0.35; // Town (<100K)
+function getTierSize(tier: PopulationTier): number {
+  switch (tier) {
+    case 'mega': return 1.2;    // 10M+
+    case 'large': return 1.0;   // 5-10M
+    case 'medium': return 0.75; // 1-5M
+    case 'small': return 0.55;  // 100K-1M
+    case 'town': return 0.35;   // <100K
+    default: return 0.5;
+  }
+}
+
+// Fallback function for when tier is not provided
+function getPopulationTier(population: number): PopulationTier {
+  if (population >= 10000000) return 'mega';
+  if (population >= 5000000) return 'large';
+  if (population >= 1000000) return 'medium';
+  if (population >= 100000) return 'small';
+  return 'town';
+}
+
+// Format tier for display
+function formatTier(tier: PopulationTier): string {
+  switch (tier) {
+    case 'mega': return 'Mega (10M+)';
+    case 'large': return 'Large (5-10M)';
+    case 'medium': return 'Medium (1-5M)';
+    case 'small': return 'Small (100K-1M)';
+    case 'town': return 'Town (<100K)';
+    default: return tier;
+  }
 }
 
 // Generate deterministic visitor data based on city properties
@@ -121,22 +146,34 @@ function CityListFallback({
             <GlobeIcon className="w-5 h-5 text-muted-foreground" />
             <span className="text-sm font-medium" data-testid="globe-city-count">{cities.length} cities worldwide</span>
           </div>
-          <div className="flex gap-2 items-center text-xs">
-            <span className="text-muted-foreground">Safety:</span>
-            <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-red-500"></div><span>&lt;50</span></div>
-            <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-orange-500"></div><span>50-59</span></div>
-            <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-yellow-500"></div><span>60-69</span></div>
-            <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-lime-500"></div><span>70-79</span></div>
-            <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-green-500"></div><span>80+</span></div>
+          <div className="flex flex-wrap gap-4 items-center text-xs">
+            <div className="flex gap-2 items-center">
+              <span className="text-muted-foreground">Growth:</span>
+              <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-red-500"></div><span>Decline</span></div>
+              <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-yellow-500"></div><span>Stable</span></div>
+              <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-green-500"></div><span>Growth</span></div>
+            </div>
+            <div className="flex gap-2 items-center">
+              <span className="text-muted-foreground">Size:</span>
+              <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-foreground/50"></div><span>Town</span></div>
+              <div className="flex items-center gap-1"><div className="w-3 h-3 rounded-full bg-foreground/50"></div><span>Medium</span></div>
+              <div className="flex items-center gap-1"><div className="w-4 h-4 rounded-full bg-foreground/50"></div><span>Mega</span></div>
+            </div>
           </div>
+        </div>
+        <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+          <Info className="w-3 h-3" />
+          <span>Growth rates from UN DESA estimates. Quality scores are modeled.</span>
         </div>
       </div>
       
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
         {cities.slice(0, 50).map(city => {
-          const safetyScore = city.metrics?.safetyScore || 50;
-          const { visitors, visitorRatio } = generateVisitorData(city);
+          const growthPct = city.populationGrowthPct ?? 0.5;
+          const tier = city.populationTier ?? getPopulationTier(city.population || 0);
           const isSelected = selectedCities.some(c => c.id === city.id);
+          
+          const GrowthIcon = growthPct > 0.5 ? TrendingUp : growthPct < -0.1 ? TrendingDown : Minus;
           
           return (
             <Card 
@@ -151,20 +188,27 @@ function CityListFallback({
                     <div className="font-medium text-sm truncate">{city.name}</div>
                     <div className="text-xs text-muted-foreground truncate">{city.country}</div>
                   </div>
-                  <div 
-                    className="w-3 h-3 rounded-full shrink-0" 
-                    style={{ backgroundColor: getScoreColor(safetyScore) }}
-                    title={`Safety: ${safetyScore}`}
-                  />
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <div 
+                        className="w-3 h-3 rounded-full shrink-0 cursor-help" 
+                        style={{ backgroundColor: getGrowthColor(growthPct) }}
+                      />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Growth: {growthPct > 0 ? '+' : ''}{growthPct.toFixed(1)}%/yr</p>
+                      <p className="text-xs text-muted-foreground">Size: {formatTier(tier)}</p>
+                    </TooltipContent>
+                  </Tooltip>
                 </div>
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
                   <div className="flex items-center gap-1">
                     <Users className="w-3 h-3" />
-                    <span>{formatNumber(visitors)}/yr</span>
+                    <span>{formatNumber(city.population || 0)}</span>
                   </div>
                   <div className="flex items-center gap-1">
-                    <TrendingUp className="w-3 h-3" />
-                    <span>{(visitorRatio * 100).toFixed(0)}%</span>
+                    <GrowthIcon className="w-3 h-3" />
+                    <span>{growthPct > 0 ? '+' : ''}{growthPct.toFixed(1)}%</span>
                   </div>
                 </div>
               </CardContent>
@@ -242,9 +286,9 @@ export default function GlobeVisualization({
     return cities
       .filter(city => city.latitude != null && city.longitude != null)
       .map(city => {
-        const safetyScore = city.metrics?.safetyScore || 50;
         const overallScore = city.metrics?.overallScore || 50;
-        const { visitors, visitorRatio } = generateVisitorData(city);
+        const growthPct = city.populationGrowthPct ?? 0.5;
+        const tier = city.populationTier ?? getPopulationTier(city.population || 0);
         
         return {
           id: city.id,
@@ -253,12 +297,11 @@ export default function GlobeVisualization({
           lat: city.latitude!,
           lng: city.longitude!,
           population: city.population || 0,
-          safetyScore,
+          populationGrowthPct: growthPct,
+          populationTier: tier,
           overallScore,
-          visitors,
-          visitorRatio,
-          color: getScoreColor(safetyScore),
-          size: getPopulationSize(city.population || 0),
+          color: getGrowthColor(growthPct),
+          size: getTierSize(tier),
           city
         };
       });
@@ -494,24 +537,30 @@ export default function GlobeVisualization({
                     color: hoveredCity.color
                   }}
                 >
-                  {hoveredCity.safetyScore} Safety
+                  {hoveredCity.populationGrowthPct > 0 ? '+' : ''}{hoveredCity.populationGrowthPct.toFixed(1)}%
                 </Badge>
               </div>
               
-              {/* Visitor Stats */}
+              {/* Population Stats */}
               <div className="grid grid-cols-2 gap-2 text-xs mt-2 pt-2 border-t">
                 <div className="flex items-center gap-1.5">
                   <Users className="w-3.5 h-3.5 text-muted-foreground" />
                   <div>
-                    <div className="text-muted-foreground">Visitors/yr</div>
-                    <div className="font-medium">{formatNumber(hoveredCity.visitors)}</div>
+                    <div className="text-muted-foreground">Population</div>
+                    <div className="font-medium">{formatNumber(hoveredCity.population)}</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <TrendingUp className="w-3.5 h-3.5 text-muted-foreground" />
+                  {hoveredCity.populationGrowthPct > 0.5 ? (
+                    <TrendingUp className="w-3.5 h-3.5 text-green-500" />
+                  ) : hoveredCity.populationGrowthPct < -0.1 ? (
+                    <TrendingDown className="w-3.5 h-3.5 text-red-500" />
+                  ) : (
+                    <Minus className="w-3.5 h-3.5 text-yellow-500" />
+                  )}
                   <div>
-                    <div className="text-muted-foreground">Visitor Ratio</div>
-                    <div className="font-medium">{(hoveredCity.visitorRatio * 100).toFixed(0)}%</div>
+                    <div className="text-muted-foreground">City Tier</div>
+                    <div className="font-medium">{formatTier(hoveredCity.populationTier)}</div>
                   </div>
                 </div>
               </div>

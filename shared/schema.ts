@@ -90,9 +90,23 @@ export type InsertDetailedMetric = z.infer<typeof insertDetailedMetricsSchema>;
 export type InsertExchangeRate = z.infer<typeof insertExchangeRateSchema>;
 export type InsertCostOfLiving = z.infer<typeof insertCostOfLivingSchema>;
 
+export type PopulationTier = 'town' | 'small' | 'medium' | 'large' | 'mega';
+export type DataReliability = 'real' | 'estimated' | 'modeled';
+
+export interface DataSourceInfo {
+  source: string;
+  reliability: DataReliability;
+  lastUpdated: string;
+  notes?: string;
+}
+
 export interface CityWithMetrics extends City {
   metrics: QualityMetrics | null;
   detailedMetrics?: DetailedMetric[];
+  populationGrowthPct?: number;
+  populationTier?: PopulationTier;
+  dataSource?: DataSourceInfo;
+  metricsDataSource?: DataSourceInfo;
 }
 
 export const DEFAULT_WEIGHTS = {
