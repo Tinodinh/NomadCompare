@@ -156,6 +156,7 @@ export default function Home() {
             selectedCities={selectedCities}
             onToggleSelect={toggleCity}
             maxSelections={maxSelections}
+            searchQuery={searchQuery}
           />
         )}
 

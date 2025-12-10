@@ -26,6 +26,7 @@ interface GlobeVisualizationProps {
   selectedCities: CityWithMetrics[];
   onToggleSelect: (city: CityWithMetrics) => void;
   maxSelections?: number;
+  searchQuery?: string;
 }
 
 interface CityPoint {
@@ -41,6 +42,8 @@ interface CityPoint {
   color: string;
   size: number;
   city: CityWithMetrics;
+  isMatching: boolean;
+  isSelected: boolean;
 }
 
 // Get color based on population growth rate (diverging palette)
@@ -262,7 +265,8 @@ export default function GlobeVisualization({
   cities, 
   selectedCities, 
   onToggleSelect,
-  maxSelections = 5
+  maxSelections = 5,
+  searchQuery = ""
 }: GlobeVisualizationProps) {
   const globeRef = useRef<any>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -275,6 +279,27 @@ export default function GlobeVisualization({
   const [GlobeComponent, setGlobeComponent] = useState<any>(null);
   const [isLoadingGlobe, setIsLoadingGlobe] = useState(true);
 
+  // Normalize search query for matching
+  const normalizedQuery = searchQuery.toLowerCase().trim();
+  
+  // Find cities matching search query
+  const matchingCityIds = useMemo(() => {
+    if (!normalizedQuery) return new Set<string>();
+    return new Set(
+      cities
+        .filter(city => 
+          city.name.toLowerCase().includes(normalizedQuery) ||
+          city.country.toLowerCase().includes(normalizedQuery)
+        )
+        .map(city => city.id)
+    );
+  }, [cities, normalizedQuery]);
+
+  // Get set of selected city IDs for quick lookup
+  const selectedCityIds = useMemo(() => {
+    return new Set(selectedCities.map(c => c.id));
+  }, [selectedCities]);
+
   // Convert cities to globe points (filter out cities without coordinates)
   const cityPoints: CityPoint[] = useMemo(() => {
     return cities
@@ -283,6 +308,20 @@ export default function GlobeVisualization({
         const overallScore = city.metrics?.overallScore || 50;
         const growthPct = city.populationGrowthPct ?? 0.5;
         const tier = city.populationTier ?? getPopulationTier(city.population || 0);
+        const isMatching = matchingCityIds.has(city.id);
+        const isSelected = selectedCityIds.has(city.id);
+        
+        // Highlight matching/selected cities with brighter colors and larger size
+        let color = getGrowthColor(growthPct);
+        let size = getTierSize(tier);
+        
+        if (isSelected) {
+          color = "#3b82f6"; // blue-500 for selected
+          size = Math.max(size * 1.5, 1.0);
+        } else if (isMatching) {
+          color = "#f59e0b"; // amber-500 for search matches
+          size = Math.max(size * 1.3, 0.8);
+        }
         
         return {
           id: city.id,
@@ -294,12 +333,14 @@ export default function GlobeVisualization({
           populationGrowthPct: growthPct,
           populationTier: tier,
           overallScore,
-          color: getGrowthColor(growthPct),
-          size: getTierSize(tier),
-          city
+          color,
+          size,
+          city,
+          isMatching,
+          isSelected
         };
       });
-  }, [cities]);
+  }, [cities, matchingCityIds, selectedCityIds]);
 
   // Dynamically load react-globe.gl and check WebGL availability on mount
   useEffect(() => {
@@ -381,6 +422,29 @@ export default function GlobeVisualization({
       return () => clearTimeout(timer);
     }
   }, [isInteracting]);
+
+  // Zoom to first matching city when search changes
+  useEffect(() => {
+    if (!globeRef.current || !normalizedQuery || matchingCityIds.size === 0) return;
+    
+    // Find the first matching city point
+    const firstMatch = cityPoints.find(p => p.isMatching);
+    if (firstMatch) {
+      // Rotate globe to show the matching city
+      globeRef.current.pointOfView(
+        { lat: firstMatch.lat, lng: firstMatch.lng, altitude: 1.5 },
+        1000 // animation duration in ms
+      );
+      // Pause auto-rotation temporarily
+      setIsInteracting(true);
+      if (autoRotateTimeout.current) {
+        clearTimeout(autoRotateTimeout.current);
+      }
+      autoRotateTimeout.current = setTimeout(() => {
+        setIsInteracting(false);
+      }, 5000);
+    }
+  }, [normalizedQuery, matchingCityIds.size, cityPoints]);
 
   // Handle interaction start/end for auto-rotation
   const handleInteractionStart = useCallback(() => {
@@ -493,7 +557,18 @@ export default function GlobeVisualization({
 
         {/* Legend */}
         <div className="absolute bottom-4 left-4 p-3 bg-background/90 backdrop-blur-sm rounded-lg border shadow-lg" data-testid="globe-legend">
-          <div className="text-xs font-medium mb-2">Population Growth</div>
+          <div className="text-xs font-medium mb-2">Highlights</div>
+          <div className="flex gap-3 items-center text-xs mb-2">
+            <div className="flex items-center gap-1">
+              <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+              <span>Selected</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <div className="w-3 h-3 rounded-full bg-amber-500"></div>
+              <span>Search Match</span>
+            </div>
+          </div>
+          <div className="text-xs font-medium mb-1">Growth Rate</div>
           <div className="flex gap-2 items-center text-xs">
             <div className="flex items-center gap-1">
               <div className="w-3 h-3 rounded-full bg-red-500"></div>
@@ -508,29 +583,56 @@ export default function GlobeVisualization({
               <span>Growth</span>
             </div>
           </div>
-          <div className="text-xs font-medium mt-3 mb-1">City Size Tier</div>
-          <div className="flex gap-3 items-center text-xs">
-            <div className="flex items-center gap-1">
-              <div className="w-2 h-2 rounded-full bg-muted-foreground"></div>
-              <span>Town</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-3 rounded-full bg-muted-foreground"></div>
-              <span>Medium</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <div className="w-4 h-4 rounded-full bg-muted-foreground"></div>
-              <span>Mega</span>
-            </div>
-          </div>
         </div>
 
-        {/* City count */}
+        {/* City count and search info */}
         <div className="absolute top-4 left-4 px-3 py-2 bg-background/90 backdrop-blur-sm rounded-lg border shadow-lg">
           <div className="text-sm font-medium" data-testid="globe-city-count">
             {cities.length} cities worldwide
           </div>
+          {normalizedQuery && matchingCityIds.size > 0 && (
+            <div className="text-xs text-amber-600 mt-1">
+              {matchingCityIds.size} match{matchingCityIds.size !== 1 ? 'es' : ''} for "{searchQuery}"
+            </div>
+          )}
         </div>
+
+        {/* Search results panel */}
+        {normalizedQuery && matchingCityIds.size > 0 && (
+          <div className="absolute top-4 right-4 w-64 max-h-64 overflow-y-auto bg-background/95 backdrop-blur-sm rounded-lg border shadow-lg" data-testid="search-results-panel">
+            <div className="p-2 border-b sticky top-0 bg-background/95">
+              <div className="text-xs font-medium text-amber-600">Search Results</div>
+            </div>
+            <div className="p-1">
+              {cityPoints
+                .filter(p => p.isMatching)
+                .slice(0, 10)
+                .map(point => (
+                  <button
+                    key={point.id}
+                    onClick={() => onToggleSelect(point.city)}
+                    className="w-full text-left px-2 py-1.5 rounded text-xs hover-elevate flex items-center justify-between gap-2"
+                    data-testid={`search-result-${point.id}`}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="font-medium truncate">{point.name}</div>
+                      <div className="text-muted-foreground truncate">{point.country}</div>
+                    </div>
+                    {selectedCityIds.has(point.id) ? (
+                      <Badge variant="default" className="text-xs shrink-0">Selected</Badge>
+                    ) : selectedCities.length < maxSelections ? (
+                      <Badge variant="outline" className="text-xs shrink-0">+ Add</Badge>
+                    ) : null}
+                  </button>
+                ))}
+              {matchingCityIds.size > 10 && (
+                <div className="text-xs text-muted-foreground text-center py-1">
+                  +{matchingCityIds.size - 10} more
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Hover Tooltip */}
