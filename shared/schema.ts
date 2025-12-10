@@ -41,16 +41,54 @@ export const detailedMetrics = pgTable("detailed_metrics", {
   lastUpdated: timestamp("last_updated").defaultNow(),
 });
 
+export const exchangeRatesCache = pgTable("exchange_rates_cache", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  baseCurrency: text("base_currency").notNull(),
+  targetCurrency: text("target_currency").notNull(),
+  rate: real("rate").notNull(),
+  fetchedAt: timestamp("fetched_at").defaultNow(),
+});
+
+export const costOfLivingCache = pgTable("cost_of_living_cache", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  cityName: text("city_name").notNull(),
+  country: text("country").notNull(),
+  category: text("category").notNull(),
+  itemName: text("item_name").notNull(),
+  averagePrice: real("average_price").notNull(),
+  minPrice: real("min_price"),
+  maxPrice: real("max_price"),
+  currency: text("currency").notNull(),
+  source: text("source").notNull(),
+  fetchedAt: timestamp("fetched_at").defaultNow(),
+});
+
+export const apiUsageTracking = pgTable("api_usage_tracking", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  apiName: text("api_name").notNull(),
+  callCount: integer("call_count").notNull().default(0),
+  monthYear: text("month_year").notNull(),
+  estimatedCost: real("estimated_cost").default(0),
+  lastUpdated: timestamp("last_updated").defaultNow(),
+});
+
 export const insertCitySchema = createInsertSchema(cities).omit({ id: true, lastUpdated: true });
 export const insertQualityMetricsSchema = createInsertSchema(qualityMetrics).omit({ id: true, lastUpdated: true });
 export const insertDetailedMetricsSchema = createInsertSchema(detailedMetrics).omit({ id: true, lastUpdated: true });
+export const insertExchangeRateSchema = createInsertSchema(exchangeRatesCache).omit({ id: true, fetchedAt: true });
+export const insertCostOfLivingSchema = createInsertSchema(costOfLivingCache).omit({ id: true, fetchedAt: true });
 
 export type City = typeof cities.$inferSelect;
 export type QualityMetrics = typeof qualityMetrics.$inferSelect;
 export type DetailedMetric = typeof detailedMetrics.$inferSelect;
+export type ExchangeRate = typeof exchangeRatesCache.$inferSelect;
+export type CostOfLivingItem = typeof costOfLivingCache.$inferSelect;
+export type ApiUsage = typeof apiUsageTracking.$inferSelect;
 export type InsertCity = z.infer<typeof insertCitySchema>;
 export type InsertQualityMetrics = z.infer<typeof insertQualityMetricsSchema>;
 export type InsertDetailedMetric = z.infer<typeof insertDetailedMetricsSchema>;
+export type InsertExchangeRate = z.infer<typeof insertExchangeRateSchema>;
+export type InsertCostOfLiving = z.infer<typeof insertCostOfLivingSchema>;
 
 export interface CityWithMetrics extends City {
   metrics: QualityMetrics | null;
