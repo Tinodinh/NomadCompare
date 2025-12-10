@@ -34,7 +34,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const homeCurrency = (req.query.home as string) || "USD";
       const destinationCurrency = (req.query.destination as string) || "EUR";
       
-      const rates = await fetchLiveExchangeRates("USD");
+      const rates = await fetchLiveExchangeRates(homeCurrency);
       const strength = getCurrencyStrength(homeCurrency, destinationCurrency, rates);
       
       res.json({

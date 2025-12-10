@@ -1,0 +1,72 @@
+# Quality of Life City Comparison Tool
+
+## Overview
+
+A web application for comparing quality of life metrics across different cities worldwide. Users can search cities, view detailed quality scores across 10 categories (economic, housing, health, safety, education, transportation, environment, culture, governance, infrastructure), customize category weights, and compare multiple cities side-by-side with visualizations including radar charts, cost of living breakdowns, and migration statistics.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript, bundled with Vite
+- **Routing**: Wouter (lightweight React router)
+- **State Management**: TanStack React Query for server state
+- **UI Components**: shadcn/ui component library built on Radix UI primitives
+- **Styling**: Tailwind CSS with custom design tokens following Material Design 3 principles
+- **Typography**: Inter font via Google Fonts
+
+### Backend Architecture
+- **Runtime**: Node.js with Express
+- **Language**: TypeScript with ESM modules
+- **Build**: esbuild for production bundling
+- **API Pattern**: RESTful endpoints under `/api/*` prefix
+
+### Data Storage
+- **Database**: PostgreSQL via Neon serverless
+- **ORM**: Drizzle ORM with Zod schema validation
+- **Schema Tables**: cities, quality_metrics, detailed_metrics, exchange_rates_cache, cost_of_living_cache, api_usage_tracking
+- **Caching Strategy**: Database-level caching for external API responses (24-48 hour TTL)
+
+### Key Design Decisions
+
+**Monorepo Structure**
+- `client/` - React frontend application
+- `server/` - Express backend with API routes
+- `shared/` - Shared TypeScript types and Drizzle schemas
+- Path aliases: `@/` for client src, `@shared/` for shared code
+
+**External API Integration**
+- Frankfurter API for real-time currency exchange rates
+- Cost of living data with caching to manage API budget
+- Fallback mock data when live APIs unavailable
+
+**Scoring System**
+- 10 quality categories scored 0-100
+- Customizable user weights that normalize to 1.0 total
+- Weighted overall score calculation
+
+## External Dependencies
+
+### Database
+- **Neon PostgreSQL**: Serverless Postgres with WebSocket connections
+- Connection via `DATABASE_URL` environment variable
+
+### External APIs
+- **Frankfurter API** (`api.frankfurter.dev`): Free currency exchange rates, cached 24 hours
+- **Cost of Living APIs**: Cached 48 hours with monthly budget tracking
+
+### UI Dependencies
+- **Radix UI**: Accessible component primitives (dialog, dropdown, tabs, etc.)
+- **Lucide React**: Icon library
+- **class-variance-authority**: Component variant management
+- **embla-carousel-react**: Carousel functionality
+- **react-day-picker**: Calendar component
+- **vaul**: Drawer component
+- **recharts**: Data visualization charts
+
+### Development Tools
+- **Drizzle Kit**: Database migrations (`npm run db:push`)
+- **Replit plugins**: Error overlay, cartographer, dev banner for Replit environment

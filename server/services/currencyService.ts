@@ -128,11 +128,12 @@ export function getCurrencyStrength(
   destinationCurrency: string,
   rates: ExchangeRates
 ): { percentDifference: number; isStronger: boolean; description: string } {
-  const homeRate = rates[homeCurrency] || 1;
   const destRate = rates[destinationCurrency] || 1;
   
-  const percentDifference = ((destRate / homeRate) - 1) * 100;
-  const isStronger = percentDifference < 0;
+  const isStronger = destRate > 1;
+  const percentDifference = isStronger 
+    ? ((destRate - 1) * 100)
+    : ((1 - destRate) * -100);
   
   let description = "";
   const absDiff = Math.abs(percentDifference);
