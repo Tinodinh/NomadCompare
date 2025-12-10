@@ -378,6 +378,131 @@ export const CITY_DATABASE: CityData[] = [
     { economicScore: 82, housingScore: 48, healthScore: 95, safetyScore: 98, educationScore: 92, transportationScore: 68, cultureScore: 88, governanceScore: 95, infrastructureScore: 85 }),
   createCity('lu-lux', 'Luxembourg City', 'Luxembourg', 124528, 49.6116, 6.1319,
     { economicScore: 95, housingScore: 38, healthScore: 92, safetyScore: 92, educationScore: 88, transportationScore: 85, cultureScore: 78, governanceScore: 92, infrastructureScore: 92 }),
+
+  // ===== DIGITAL NOMAD & TOURISM HOTSPOTS =====
+  // Vietnam
+  createCity('vn-dan', 'Da Nang', 'Vietnam', 1134310, 16.0544, 108.2022,
+    { economicScore: 62, housingScore: 82, healthScore: 68, safetyScore: 78, educationScore: 65, transportationScore: 65, cultureScore: 78, governanceScore: 58, infrastructureScore: 72 }),
+  createCity('vn-hoi', 'Hoi An', 'Vietnam', 152160, 15.8801, 108.3380,
+    { economicScore: 55, housingScore: 85, healthScore: 65, safetyScore: 82, educationScore: 58, transportationScore: 52, cultureScore: 92, governanceScore: 58, infrastructureScore: 62 }),
+  createCity('vn-hcm', 'Ho Chi Minh City', 'Vietnam', 8993082, 10.8231, 106.6297,
+    { economicScore: 68, housingScore: 75, healthScore: 68, safetyScore: 72, educationScore: 68, transportationScore: 62, cultureScore: 82, governanceScore: 55, infrastructureScore: 72 }),
+  createCity('vn-han', 'Hanoi', 'Vietnam', 8053663, 21.0285, 105.8542,
+    { economicScore: 65, housingScore: 72, healthScore: 68, safetyScore: 75, educationScore: 72, transportationScore: 58, cultureScore: 88, governanceScore: 55, infrastructureScore: 68 }),
+
+  // Indonesia - Bali
+  createCity('id-bal', 'Bali (Denpasar)', 'Indonesia', 725314, -8.6705, 115.2126,
+    { economicScore: 58, housingScore: 78, healthScore: 62, safetyScore: 72, educationScore: 55, transportationScore: 48, cultureScore: 95, governanceScore: 52, infrastructureScore: 58 }),
+  createCity('id-cgu', 'Canggu', 'Indonesia', 35000, -8.6478, 115.1385,
+    { economicScore: 62, housingScore: 72, healthScore: 58, safetyScore: 75, educationScore: 48, transportationScore: 42, cultureScore: 88, governanceScore: 52, infrastructureScore: 55 }),
+  createCity('id-ubu', 'Ubud', 'Indonesia', 74320, -8.5069, 115.2625,
+    { economicScore: 55, housingScore: 75, healthScore: 58, safetyScore: 78, educationScore: 52, transportationScore: 38, cultureScore: 95, governanceScore: 52, infrastructureScore: 52 }),
+
+  // Thailand - More destinations
+  createCity('th-cnx', 'Chiang Mai', 'Thailand', 131091, 18.7883, 98.9853,
+    { economicScore: 62, housingScore: 85, healthScore: 72, safetyScore: 82, educationScore: 72, transportationScore: 58, cultureScore: 92, governanceScore: 62, infrastructureScore: 68 }),
+  createCity('th-phu', 'Phuket', 'Thailand', 416582, 7.8804, 98.3923,
+    { economicScore: 65, housingScore: 68, healthScore: 72, safetyScore: 72, educationScore: 62, transportationScore: 55, cultureScore: 85, governanceScore: 58, infrastructureScore: 68 }),
+  createCity('th-ksm', 'Koh Samui', 'Thailand', 63000, 9.5120, 100.0136,
+    { economicScore: 58, housingScore: 62, healthScore: 68, safetyScore: 78, educationScore: 52, transportationScore: 42, cultureScore: 82, governanceScore: 55, infrastructureScore: 58 }),
+  createCity('th-kbi', 'Krabi', 'Thailand', 52867, 8.0863, 98.9063,
+    { economicScore: 55, housingScore: 72, healthScore: 65, safetyScore: 78, educationScore: 52, transportationScore: 45, cultureScore: 82, governanceScore: 55, infrastructureScore: 55 }),
+
+  // Mexico - More destinations
+  createCity('mx-pdc', 'Playa del Carmen', 'Mexico', 304942, 20.6296, -87.0739,
+    { economicScore: 65, housingScore: 65, healthScore: 68, safetyScore: 55, educationScore: 58, transportationScore: 52, cultureScore: 78, governanceScore: 52, infrastructureScore: 62 }),
+  createCity('mx-tul', 'Tulum', 'Mexico', 46721, 20.2114, -87.4654,
+    { economicScore: 62, housingScore: 55, healthScore: 62, safetyScore: 58, educationScore: 52, transportationScore: 42, cultureScore: 88, governanceScore: 52, infrastructureScore: 55 }),
+  createCity('mx-oax', 'Oaxaca', 'Mexico', 270955, 17.0732, -96.7266,
+    { economicScore: 55, housingScore: 78, healthScore: 65, safetyScore: 68, educationScore: 68, transportationScore: 48, cultureScore: 95, governanceScore: 55, infrastructureScore: 58 }),
+  createCity('mx-pvr', 'Puerto Vallarta', 'Mexico', 275640, 20.6534, -105.2253,
+    { economicScore: 62, housingScore: 68, healthScore: 68, safetyScore: 65, educationScore: 58, transportationScore: 52, cultureScore: 82, governanceScore: 55, infrastructureScore: 62 }),
+  createCity('mx-gdl', 'Guadalajara', 'Mexico', 1495189, 20.6597, -103.3496,
+    { economicScore: 72, housingScore: 72, healthScore: 72, safetyScore: 55, educationScore: 75, transportationScore: 68, cultureScore: 85, governanceScore: 58, infrastructureScore: 72 }),
+
+  // Costa Rica
+  createCity('cr-tam', 'Tamarindo', 'Costa Rica', 6000, 10.2995, -85.8372,
+    { economicScore: 58, housingScore: 55, healthScore: 75, safetyScore: 72, educationScore: 55, transportationScore: 35, cultureScore: 72, governanceScore: 68, infrastructureScore: 52 }),
+  createCity('cr-jac', 'Jaco', 'Costa Rica', 12000, 9.6167, -84.6294,
+    { economicScore: 55, housingScore: 62, healthScore: 72, safetyScore: 65, educationScore: 52, transportationScore: 42, cultureScore: 68, governanceScore: 68, infrastructureScore: 55 }),
+  createCity('cr-lib', 'Liberia', 'Costa Rica', 63612, 10.6333, -85.4333,
+    { economicScore: 58, housingScore: 72, healthScore: 75, safetyScore: 72, educationScore: 62, transportationScore: 52, cultureScore: 65, governanceScore: 72, infrastructureScore: 62 }),
+
+  // Eastern Europe - Digital Nomad Favorites
+  createCity('ge-tbi', 'Tbilisi', 'Georgia', 1118035, 41.7151, 44.8271,
+    { economicScore: 58, housingScore: 82, healthScore: 68, safetyScore: 78, educationScore: 72, transportationScore: 62, cultureScore: 88, governanceScore: 62, infrastructureScore: 68 }),
+  createCity('ua-kyi', 'Kyiv', 'Ukraine', 2884000, 50.4501, 30.5234,
+    { economicScore: 55, housingScore: 78, healthScore: 65, safetyScore: 35, educationScore: 78, transportationScore: 75, cultureScore: 85, governanceScore: 48, infrastructureScore: 72 }),
+  createCity('al-tir', 'Tirana', 'Albania', 418495, 41.3275, 19.8187,
+    { economicScore: 55, housingScore: 82, healthScore: 65, safetyScore: 78, educationScore: 68, transportationScore: 55, cultureScore: 75, governanceScore: 58, infrastructureScore: 62 }),
+  createCity('me-pod', 'Podgorica', 'Montenegro', 150977, 42.4304, 19.2594,
+    { economicScore: 55, housingScore: 75, healthScore: 68, safetyScore: 82, educationScore: 65, transportationScore: 48, cultureScore: 72, governanceScore: 62, infrastructureScore: 58 }),
+  createCity('rs-bel', 'Belgrade', 'Serbia', 1166763, 44.7866, 20.4489,
+    { economicScore: 62, housingScore: 78, healthScore: 72, safetyScore: 75, educationScore: 78, transportationScore: 68, cultureScore: 85, governanceScore: 58, infrastructureScore: 72 }),
+  createCity('bg-sof', 'Sofia', 'Bulgaria', 1307439, 42.6977, 23.3219,
+    { economicScore: 65, housingScore: 78, healthScore: 72, safetyScore: 78, educationScore: 78, transportationScore: 72, cultureScore: 78, governanceScore: 62, infrastructureScore: 72 }),
+  createCity('ro-buc', 'Bucharest', 'Romania', 1883425, 44.4268, 26.1025,
+    { economicScore: 68, housingScore: 75, healthScore: 72, safetyScore: 72, educationScore: 78, transportationScore: 72, cultureScore: 78, governanceScore: 58, infrastructureScore: 72 }),
+
+  // More European hotspots
+  createCity('hr-spl', 'Split', 'Croatia', 178102, 43.5081, 16.4402,
+    { economicScore: 62, housingScore: 55, healthScore: 82, safetyScore: 88, educationScore: 75, transportationScore: 62, cultureScore: 92, governanceScore: 72, infrastructureScore: 72 }),
+  createCity('gr-ath', 'Athens', 'Greece', 664046, 37.9838, 23.7275,
+    { economicScore: 62, housingScore: 65, healthScore: 78, safetyScore: 72, educationScore: 82, transportationScore: 75, cultureScore: 95, governanceScore: 55, infrastructureScore: 72 }),
+  createCity('es-val', 'Valencia', 'Spain', 791413, 39.4699, -0.3763,
+    { economicScore: 68, housingScore: 68, healthScore: 88, safetyScore: 78, educationScore: 82, transportationScore: 82, cultureScore: 88, governanceScore: 72, infrastructureScore: 82 }),
+  createCity('hu-bud', 'Budapest', 'Hungary', 1752286, 47.4979, 19.0402,
+    { economicScore: 68, housingScore: 72, healthScore: 78, safetyScore: 78, educationScore: 82, transportationScore: 88, cultureScore: 92, governanceScore: 58, infrastructureScore: 82 }),
+  createCity('cz-pra', 'Prague', 'Czech Republic', 1309000, 50.0755, 14.4378,
+    { economicScore: 75, housingScore: 55, healthScore: 85, safetyScore: 82, educationScore: 85, transportationScore: 88, cultureScore: 92, governanceScore: 72, infrastructureScore: 85 }),
+  createCity('pl-kra', 'Krakow', 'Poland', 779115, 50.0647, 19.9450,
+    { economicScore: 68, housingScore: 72, healthScore: 78, safetyScore: 82, educationScore: 85, transportationScore: 78, cultureScore: 92, governanceScore: 72, infrastructureScore: 78 }),
+  createCity('ee-tal', 'Tallinn', 'Estonia', 437619, 59.4370, 24.7536,
+    { economicScore: 75, housingScore: 68, healthScore: 82, safetyScore: 88, educationScore: 88, transportationScore: 75, cultureScore: 82, governanceScore: 88, infrastructureScore: 85 }),
+
+  // Caribbean & Central America
+  createCity('pr-sju', 'San Juan', 'Puerto Rico', 318441, 18.4655, -66.1057,
+    { economicScore: 62, housingScore: 58, healthScore: 75, safetyScore: 55, educationScore: 72, transportationScore: 52, cultureScore: 85, governanceScore: 55, infrastructureScore: 65 }),
+  createCity('do-puj', 'Punta Cana', 'Dominican Republic', 100023, 18.5601, -68.3725,
+    { economicScore: 58, housingScore: 62, healthScore: 62, safetyScore: 65, educationScore: 52, transportationScore: 42, cultureScore: 72, governanceScore: 52, infrastructureScore: 58 }),
+  createCity('jm-kin', 'Kingston', 'Jamaica', 580000, 17.9714, -76.7936,
+    { economicScore: 55, housingScore: 62, healthScore: 62, safetyScore: 42, educationScore: 65, transportationScore: 48, cultureScore: 88, governanceScore: 52, infrastructureScore: 55 }),
+  createCity('bb-bgt', 'Bridgetown', 'Barbados', 110000, 13.0969, -59.6145,
+    { economicScore: 68, housingScore: 55, healthScore: 78, safetyScore: 72, educationScore: 78, transportationScore: 55, cultureScore: 78, governanceScore: 72, infrastructureScore: 68 }),
+
+  // South America
+  createCity('ec-qui', 'Quito', 'Ecuador', 1978376, -0.1807, -78.4678,
+    { economicScore: 58, housingScore: 72, healthScore: 72, safetyScore: 58, educationScore: 72, transportationScore: 62, cultureScore: 85, governanceScore: 55, infrastructureScore: 65 }),
+  createCity('ec-cue', 'Cuenca', 'Ecuador', 636996, -2.9001, -79.0059,
+    { economicScore: 55, housingScore: 82, healthScore: 72, safetyScore: 72, educationScore: 75, transportationScore: 52, cultureScore: 82, governanceScore: 62, infrastructureScore: 62 }),
+  createCity('uy-mvd', 'Montevideo', 'Uruguay', 1381000, -34.9011, -56.1645,
+    { economicScore: 68, housingScore: 65, healthScore: 82, safetyScore: 72, educationScore: 82, transportationScore: 68, cultureScore: 82, governanceScore: 78, infrastructureScore: 72 }),
+
+  // Philippines
+  createCity('ph-mnl', 'Manila', 'Philippines', 1846513, 14.5995, 120.9842,
+    { economicScore: 62, housingScore: 55, healthScore: 62, safetyScore: 52, educationScore: 72, transportationScore: 45, cultureScore: 78, governanceScore: 48, infrastructureScore: 58 }),
+  createCity('ph-ceb', 'Cebu City', 'Philippines', 964169, 10.3157, 123.8854,
+    { economicScore: 58, housingScore: 68, healthScore: 62, safetyScore: 62, educationScore: 72, transportationScore: 48, cultureScore: 78, governanceScore: 52, infrastructureScore: 58 }),
+  createCity('ph-bor', 'Boracay', 'Philippines', 32267, 11.9674, 121.9248,
+    { economicScore: 52, housingScore: 58, healthScore: 55, safetyScore: 72, educationScore: 45, transportationScore: 35, cultureScore: 78, governanceScore: 52, infrastructureScore: 48 }),
+
+  // Malaysia
+  createCity('my-pen', 'Penang', 'Malaysia', 708127, 5.4141, 100.3288,
+    { economicScore: 68, housingScore: 78, healthScore: 78, safetyScore: 78, educationScore: 75, transportationScore: 68, cultureScore: 85, governanceScore: 68, infrastructureScore: 75 }),
+  createCity('my-lan', 'Langkawi', 'Malaysia', 99000, 6.3500, 99.8000,
+    { economicScore: 58, housingScore: 68, healthScore: 72, safetyScore: 82, educationScore: 55, transportationScore: 42, cultureScore: 75, governanceScore: 65, infrastructureScore: 58 }),
+
+  // Sri Lanka
+  createCity('lk-col', 'Colombo', 'Sri Lanka', 752993, 6.9271, 79.8612,
+    { economicScore: 55, housingScore: 68, healthScore: 72, safetyScore: 68, educationScore: 78, transportationScore: 52, cultureScore: 82, governanceScore: 52, infrastructureScore: 58 }),
+  createCity('lk-gal', 'Galle', 'Sri Lanka', 93118, 6.0535, 80.2210,
+    { economicScore: 52, housingScore: 72, healthScore: 68, safetyScore: 75, educationScore: 68, transportationScore: 45, cultureScore: 88, governanceScore: 55, infrastructureScore: 55 }),
+
+  // Cambodia
+  createCity('kh-pnh', 'Phnom Penh', 'Cambodia', 2129371, 11.5564, 104.9282,
+    { economicScore: 55, housingScore: 78, healthScore: 52, safetyScore: 62, educationScore: 55, transportationScore: 42, cultureScore: 78, governanceScore: 45, infrastructureScore: 52 }),
+  createCity('kh-rep', 'Siem Reap', 'Cambodia', 245494, 13.3671, 103.8448,
+    { economicScore: 48, housingScore: 82, healthScore: 52, safetyScore: 72, educationScore: 48, transportationScore: 38, cultureScore: 95, governanceScore: 48, infrastructureScore: 48 }),
 ];
 
 // Normalize string for search (remove accents, lowercase)
