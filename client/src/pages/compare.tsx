@@ -7,91 +7,13 @@ import RadarChart from "@/components/RadarChart";
 import CostComparisonTable from "@/components/CostComparisonTable";
 import VisitorComparisonTable from "@/components/VisitorComparisonTable";
 import MigrationComparisonTable from "@/components/MigrationComparisonTable";
+import { useSelectedCities } from "@/context/SelectedCitiesContext";
 import { ArrowLeft, LayoutGrid } from "lucide-react";
 import { DEFAULT_WEIGHTS, CATEGORY_LABELS } from "@shared/schema";
 import type { CityWithMetrics } from "@shared/schema";
 
 export default function Compare() {
-  //todo: remove mock functionality - get selected cities from state/URL params
-  const mockSelectedCities: CityWithMetrics[] = [
-    {
-      id: '1',
-      name: 'San Francisco',
-      country: 'United States',
-      population: 873965,
-      latitude: 37.7749,
-      longitude: -122.4194,
-      lastUpdated: new Date(),
-      metrics: {
-        id: '1',
-        cityId: '1',
-        economicScore: 85,
-        housingScore: 45,
-        healthScore: 78,
-        safetyScore: 62,
-        educationScore: 88,
-        transportationScore: 72,
-        environmentScore: 68,
-        cultureScore: 92,
-        governanceScore: 75,
-        infrastructureScore: 80,
-        overallScore: 74.5,
-        lastUpdated: new Date(),
-      },
-    },
-    {
-      id: '2',
-      name: 'Tokyo',
-      country: 'Japan',
-      population: 13960000,
-      latitude: 35.6762,
-      longitude: 139.6503,
-      lastUpdated: new Date(),
-      metrics: {
-        id: '2',
-        cityId: '2',
-        economicScore: 88,
-        housingScore: 52,
-        healthScore: 92,
-        safetyScore: 95,
-        educationScore: 90,
-        transportationScore: 96,
-        environmentScore: 65,
-        cultureScore: 85,
-        governanceScore: 82,
-        infrastructureScore: 94,
-        overallScore: 83.9,
-        lastUpdated: new Date(),
-      },
-    },
-    {
-      id: '4',
-      name: 'Singapore',
-      country: 'Singapore',
-      population: 5686000,
-      latitude: 1.3521,
-      longitude: 103.8198,
-      lastUpdated: new Date(),
-      metrics: {
-        id: '4',
-        cityId: '4',
-        economicScore: 95,
-        housingScore: 58,
-        healthScore: 90,
-        safetyScore: 98,
-        educationScore: 92,
-        transportationScore: 94,
-        environmentScore: 70,
-        cultureScore: 78,
-        governanceScore: 95,
-        infrastructureScore: 96,
-        overallScore: 86.6,
-        lastUpdated: new Date(),
-      },
-    },
-  ];
-
-  const [selectedCities] = useState<CityWithMetrics[]>(mockSelectedCities);
+  const { selectedCities, removeCity } = useSelectedCities();
   const [weights, setWeights] = useState<Record<string, number>>(DEFAULT_WEIGHTS);
   const [customScores, setCustomScores] = useState<Record<string, number>>({});
   const [showRadarView, setShowRadarView] = useState(false);
@@ -130,7 +52,7 @@ export default function Compare() {
   };
 
   const handleRemoveCity = (cityId: string) => {
-    console.log('Remove city:', cityId);
+    removeCity(cityId);
   };
 
   const sortedCities = useMemo(() => {

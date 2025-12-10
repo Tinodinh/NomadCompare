@@ -390,19 +390,13 @@ export const CITY_DATABASE: CityData[] = [
   createCity('vn-han', 'Hanoi', 'Vietnam', 8053663, 21.0285, 105.8542,
     { economicScore: 65, housingScore: 72, healthScore: 68, safetyScore: 75, educationScore: 72, transportationScore: 58, cultureScore: 88, governanceScore: 55, infrastructureScore: 68 }),
 
-  // Indonesia - Bali
-  createCity('id-bal', 'Bali (Denpasar)', 'Indonesia', 725314, -8.6705, 115.2126,
-    { economicScore: 58, housingScore: 78, healthScore: 62, safetyScore: 72, educationScore: 55, transportationScore: 48, cultureScore: 95, governanceScore: 52, infrastructureScore: 58 }),
+  // Indonesia - Bali area towns
   createCity('id-cgu', 'Canggu', 'Indonesia', 35000, -8.6478, 115.1385,
     { economicScore: 62, housingScore: 72, healthScore: 58, safetyScore: 75, educationScore: 48, transportationScore: 42, cultureScore: 88, governanceScore: 52, infrastructureScore: 55 }),
   createCity('id-ubu', 'Ubud', 'Indonesia', 74320, -8.5069, 115.2625,
     { economicScore: 55, housingScore: 75, healthScore: 58, safetyScore: 78, educationScore: 52, transportationScore: 38, cultureScore: 95, governanceScore: 52, infrastructureScore: 52 }),
 
-  // Thailand - More destinations
-  createCity('th-cnx', 'Chiang Mai', 'Thailand', 131091, 18.7883, 98.9853,
-    { economicScore: 62, housingScore: 85, healthScore: 72, safetyScore: 82, educationScore: 72, transportationScore: 58, cultureScore: 92, governanceScore: 62, infrastructureScore: 68 }),
-  createCity('th-phu', 'Phuket', 'Thailand', 416582, 7.8804, 98.3923,
-    { economicScore: 65, housingScore: 68, healthScore: 72, safetyScore: 72, educationScore: 62, transportationScore: 55, cultureScore: 85, governanceScore: 58, infrastructureScore: 68 }),
+  // Thailand - More destinations (Chiang Mai and Phuket already in main section)
   createCity('th-ksm', 'Koh Samui', 'Thailand', 63000, 9.5120, 100.0136,
     { economicScore: 58, housingScore: 62, healthScore: 68, safetyScore: 78, educationScore: 52, transportationScore: 42, cultureScore: 82, governanceScore: 55, infrastructureScore: 58 }),
   createCity('th-kbi', 'Krabi', 'Thailand', 52867, 8.0863, 98.9063,
@@ -444,17 +438,11 @@ export const CITY_DATABASE: CityData[] = [
   createCity('ro-buc', 'Bucharest', 'Romania', 1883425, 44.4268, 26.1025,
     { economicScore: 68, housingScore: 75, healthScore: 72, safetyScore: 72, educationScore: 78, transportationScore: 72, cultureScore: 78, governanceScore: 58, infrastructureScore: 72 }),
 
-  // More European hotspots
+  // More European hotspots (Budapest, Prague, Athens already in main Europe section)
   createCity('hr-spl', 'Split', 'Croatia', 178102, 43.5081, 16.4402,
     { economicScore: 62, housingScore: 55, healthScore: 82, safetyScore: 88, educationScore: 75, transportationScore: 62, cultureScore: 92, governanceScore: 72, infrastructureScore: 72 }),
-  createCity('gr-ath', 'Athens', 'Greece', 664046, 37.9838, 23.7275,
-    { economicScore: 62, housingScore: 65, healthScore: 78, safetyScore: 72, educationScore: 82, transportationScore: 75, cultureScore: 95, governanceScore: 55, infrastructureScore: 72 }),
   createCity('es-val', 'Valencia', 'Spain', 791413, 39.4699, -0.3763,
     { economicScore: 68, housingScore: 68, healthScore: 88, safetyScore: 78, educationScore: 82, transportationScore: 82, cultureScore: 88, governanceScore: 72, infrastructureScore: 82 }),
-  createCity('hu-bud', 'Budapest', 'Hungary', 1752286, 47.4979, 19.0402,
-    { economicScore: 68, housingScore: 72, healthScore: 78, safetyScore: 78, educationScore: 82, transportationScore: 88, cultureScore: 92, governanceScore: 58, infrastructureScore: 82 }),
-  createCity('cz-pra', 'Prague', 'Czech Republic', 1309000, 50.0755, 14.4378,
-    { economicScore: 75, housingScore: 55, healthScore: 85, safetyScore: 82, educationScore: 85, transportationScore: 88, cultureScore: 92, governanceScore: 72, infrastructureScore: 85 }),
   createCity('pl-kra', 'Krakow', 'Poland', 779115, 50.0647, 19.9450,
     { economicScore: 68, housingScore: 72, healthScore: 78, safetyScore: 82, educationScore: 85, transportationScore: 78, cultureScore: 92, governanceScore: 72, infrastructureScore: 78 }),
   createCity('ee-tal', 'Tallinn', 'Estonia', 437619, 59.4370, 24.7536,

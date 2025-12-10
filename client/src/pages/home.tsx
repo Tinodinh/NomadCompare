@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import CitySearch from "@/components/CitySearch";
 import GlobeVisualization from "@/components/GlobeVisualization";
+import { useSelectedCities } from "@/context/SelectedCitiesContext";
 import type { CityWithMetrics } from "@shared/schema";
 import { Globe, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -51,7 +52,7 @@ function transformToCityWithMetrics(city: ApiCityData): CityWithMetrics {
 
 export default function Home() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCities, setSelectedCities] = useState<CityWithMetrics[]>([]);
+  const { selectedCities, toggleCity, maxSelections } = useSelectedCities();
 
   // Fetch all cities for the globe (larger limit)
   const { data: allCitiesData, isLoading: isLoadingAll } = useQuery<{ cities: ApiCityData[]; total: number; totalAvailable: number }>({
@@ -88,19 +89,6 @@ export default function Home() {
   const cities = displayData?.cities?.map(transformToCityWithMetrics) ?? [];
   const totalAvailable = allCitiesData?.totalAvailable ?? 0;
   const isLoading = isLoadingAll || (searchQuery.trim() && isSearching);
-
-  const handleToggleCity = (city: CityWithMetrics) => {
-    setSelectedCities(prev => {
-      const isSelected = prev.some(c => c.id === city.id);
-      if (isSelected) {
-        return prev.filter(c => c.id !== city.id);
-      }
-      if (prev.length >= 5) {
-        return prev;
-      }
-      return [...prev, city];
-    });
-  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -148,8 +136,8 @@ export default function Home() {
           <GlobeVisualization
             cities={cities}
             selectedCities={selectedCities}
-            onToggleSelect={handleToggleCity}
-            maxSelections={5}
+            onToggleSelect={toggleCity}
+            maxSelections={maxSelections}
           />
         )}
 
