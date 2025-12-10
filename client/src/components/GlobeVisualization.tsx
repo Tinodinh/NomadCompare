@@ -261,6 +261,21 @@ function CityListFallback({
   );
 }
 
+// GeoJSON feature interface for country polygons
+interface CountryFeature {
+  type: string;
+  properties: {
+    NAME?: string;
+    name?: string;
+    ADMIN?: string;
+    ISO_A3?: string;
+  };
+  geometry: {
+    type: string;
+    coordinates: any;
+  };
+}
+
 export default function GlobeVisualization({ 
   cities, 
   selectedCities, 
@@ -278,6 +293,7 @@ export default function GlobeVisualization({
   const [webGLAvailable, setWebGLAvailable] = useState<boolean | null>(null);
   const [GlobeComponent, setGlobeComponent] = useState<any>(null);
   const [isLoadingGlobe, setIsLoadingGlobe] = useState(true);
+  const [countries, setCountries] = useState<CountryFeature[]>([]);
 
   // Normalize search query for matching
   const normalizedQuery = searchQuery.toLowerCase().trim();
@@ -384,6 +400,37 @@ export default function GlobeVisualization({
     
     return () => { mounted = false; };
   }, []);
+
+  // Fetch countries GeoJSON for borders (using pre-converted lightweight GeoJSON)
+  useEffect(() => {
+    if (!webGLAvailable) return;
+    
+    // Use Natural Earth low-res dataset (smaller, faster loading)
+    fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
+      .then(res => res.json())
+      .then(async worldData => {
+        try {
+          // Dynamically import topojson-client for conversion
+          const topojson = await import('topojson-client');
+          if (worldData.objects?.countries) {
+            const geoData = topojson.feature(worldData, worldData.objects.countries) as any;
+            setCountries(geoData.features || []);
+          }
+        } catch (e) {
+          console.warn('TopoJSON conversion failed, using fallback:', e);
+          // Fallback: try fetching pre-converted GeoJSON (cached by browser)
+          fetch('https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson')
+            .then(res => res.json())
+            .then(geoData => {
+              setCountries(geoData.features || []);
+            })
+            .catch(err => console.warn('Failed to load country borders:', err));
+        }
+      })
+      .catch(err => {
+        console.warn('Failed to load world-atlas:', err);
+      });
+  }, [webGLAvailable]);
 
   // Handle container resize
   useEffect(() => {
@@ -553,6 +600,15 @@ export default function GlobeVisualization({
           onPointClick={handlePointClick as any}
           atmosphereColor="#3a82f7"
           atmosphereAltitude={0.2}
+          polygonsData={countries}
+          polygonCapColor={() => "rgba(0, 0, 0, 0)"}
+          polygonSideColor={() => "rgba(100, 150, 255, 0.1)"}
+          polygonStrokeColor={() => "rgba(150, 200, 255, 0.6)"}
+          polygonAltitude={0.002}
+          polygonLabel={(d: any) => {
+            const name = d.properties?.NAME || d.properties?.name || d.properties?.ADMIN || '';
+            return name ? `<div class="px-2 py-1 bg-background/90 border rounded text-xs font-medium">${name}</div>` : '';
+          }}
         />
 
         {/* Legend */}

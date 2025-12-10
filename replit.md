@@ -58,10 +58,21 @@ Preferred communication style: Simple, everyday language.
 
 **Globe Visual Encodings**
 - 3D Interactive Globe: Uses react-globe.gl with dynamic ESM import (fallback to city grid if WebGL unavailable)
+- Country Borders: Semi-transparent polygon borders with country name labels on hover
 - Color: Growth rate diverging palette (red=declining <-0.1%, yellow=flat, green=growing >0.5%)
+- Blue = Selected cities, Amber = Search matches
 - Bubble Size: Population tier (mega=largest, town=smallest)
 - Tooltip: Shows city name, country, population, tier, and growth rate
 - Auto-rotation with pause on user interaction
+- Search: Filters cities, highlights matches in amber, zooms to first match
+
+**City Database Coverage**
+- China: 18 cities including all tier-1 and major tier-2 cities (Shanghai, Beijing, Chongqing, Tianjin, Wuhan, Chengdu, Xi'an, Hangzhou, Nanjing, etc.)
+- Middle East: 13 cities (Dubai, Riyadh, Tehran, Baghdad, Kuwait City, Doha, Abu Dhabi, Amman, Ankara, etc.)
+- Africa: 21 cities (Cairo, Lagos, Kinshasa, Johannesburg, Nairobi, Addis Ababa, Casablanca, Algiers, Accra, etc.)
+- Americas: 50+ cities including major US, Canada, Mexico, Brazil cities
+- Europe: 30+ cities covering major capitals and tourism destinations
+- Asia-Pacific: 25+ cities including Japan, South Korea, Southeast Asia, India, Australia
 
 **Lifestyle Mode & Cost Visualization**
 - Budget/Value/Luxury tiers showing lower third, middle, and upper third of cost ranges
