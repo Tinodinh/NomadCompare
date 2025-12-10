@@ -48,6 +48,16 @@ Preferred communication style: Simple, everyday language.
 - Customizable user weights that normalize to 1.0 total
 - Weighted overall score calculation
 
+**Lifestyle Mode & Cost Visualization**
+- Budget/Value/Luxury tiers showing lower third, middle, and upper third of cost ranges
+- Horizontal whisker charts (CostWhiskerChart) visualizing cost tiers with gradient coloring
+- Interactive selection markers showing current lifestyle choice
+
+**Convenience of Entry (Visa/Immigration)**
+- Welcome scores (0-100) calculated from: tourist access, digital nomad options, skilled worker, investor, retiree pathways
+- Static research-based visa data for 7 countries (Thailand, UAE, Portugal, Japan, USA, Singapore, Germany)
+- Expandable accordion sections for each visa type with requirements, costs, and processing times
+
 ## API Endpoints
 
 ### Currency & Cost of Living
@@ -56,6 +66,9 @@ Preferred communication style: Simple, everyday language.
 - `GET /api/currency-strength?home=USD&destination=EUR` - Compare purchasing power between currencies
 - `GET /api/cost-of-living/:cityName?country=X&currency=Y` - Cost breakdown with currency conversion
 - `GET /api/api-usage` - Monthly API usage stats and budget tracking
+
+### Visa & Immigration
+- `GET /api/visa/:countryOrCity` - Visa requirements with welcome score, visa types, and entry details
 
 ### Cost Control Features
 - 24-hour PostgreSQL cache for exchange rates
