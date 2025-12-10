@@ -50,6 +50,17 @@ Preferred communication style: Simple, everyday language.
 - Customizable user weights that normalize to 1.0 total
 - Weighted overall score calculation
 
+**Data Source Metadata**
+- PopulationTier: mega (10M+), large (1M-10M), medium (500K-1M), small (100K-500K), town (<100K)
+- populationGrowthPct: Annual growth rate percentage (negative for declining cities)
+- DataSourceInfo: { source, reliability ('real'|'modeled'), lastUpdated, notes }
+- "Modeled Scores" badge displayed on ComparisonCard when metrics are modeled estimates
+
+**Globe Visual Encodings**
+- Color: Growth rate diverging palette (red=declining <-0.1%, yellow=flat, green=growing >0.5%)
+- Bubble Size: Population tier (mega=largest, town=smallest)
+- Tooltip: Shows city name, country, population, tier, and growth rate
+
 **Lifestyle Mode & Cost Visualization**
 - Budget/Value/Luxury tiers showing lower third, middle, and upper third of cost ranges
 - Horizontal whisker charts (CostWhiskerChart) visualizing cost tiers with gradient coloring
