@@ -48,6 +48,21 @@ Preferred communication style: Simple, everyday language.
 - Customizable user weights that normalize to 1.0 total
 - Weighted overall score calculation
 
+## API Endpoints
+
+### Currency & Cost of Living
+- `GET /api/currencies` - List of supported currencies with symbols
+- `GET /api/exchange-rates?base=USD` - Live exchange rates from Frankfurter API (cached 24hr)
+- `GET /api/currency-strength?home=USD&destination=EUR` - Compare purchasing power between currencies
+- `GET /api/cost-of-living/:cityName?country=X&currency=Y` - Cost breakdown with currency conversion
+- `GET /api/api-usage` - Monthly API usage stats and budget tracking
+
+### Cost Control Features
+- 24-hour PostgreSQL cache for exchange rates
+- 48-hour cache for cost of living data
+- $10/month API budget cap with automatic fallback to static data
+- Usage tracking in api_usage_tracking table
+
 ## External Dependencies
 
 ### Database
