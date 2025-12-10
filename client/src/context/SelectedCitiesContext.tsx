@@ -9,6 +9,7 @@ interface SelectedCitiesContextType {
   toggleCity: (city: CityWithMetrics) => void;
   clearCities: () => void;
   isSelected: (cityId: string) => boolean;
+  isLoading: boolean;
   maxSelections: number;
 }
 
@@ -17,22 +18,88 @@ const SelectedCitiesContext = createContext<SelectedCitiesContextType | undefine
 const STORAGE_KEY = 'selectedCityIds';
 const MAX_SELECTIONS = 5;
 
+interface ApiCityData {
+  id: string;
+  name: string;
+  country: string;
+  population: number;
+  latitude: number;
+  longitude: number;
+  region?: string;
+  metrics: {
+    economicScore: number;
+    housingScore: number;
+    healthScore: number;
+    safetyScore: number;
+    educationScore: number;
+    transportationScore: number;
+    environmentScore: number;
+    cultureScore: number;
+    governanceScore: number;
+    infrastructureScore: number;
+    overallScore: number;
+  };
+}
+
+function transformToCityWithMetrics(city: ApiCityData): CityWithMetrics {
+  return {
+    id: city.id,
+    name: city.name,
+    country: city.country,
+    population: city.population,
+    latitude: city.latitude,
+    longitude: city.longitude,
+    lastUpdated: new Date(),
+    metrics: {
+      id: city.id,
+      cityId: city.id,
+      ...city.metrics,
+      lastUpdated: new Date(),
+    },
+  };
+}
+
 export function SelectedCitiesProvider({ children }: { children: ReactNode }) {
   const [selectedCities, setSelectedCities] = useState<CityWithMetrics[]>([]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [isHydrated, setIsHydrated] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const ids = JSON.parse(stored) as string[];
-        setSelectedIds(ids);
+    const hydrateFromStorage = async () => {
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          const ids = JSON.parse(stored) as string[];
+          if (ids.length > 0) {
+            const cityPromises = ids.map(async (id) => {
+              try {
+                const res = await fetch(`/api/cities/${id}`);
+                if (res.ok) {
+                  const data = await res.json();
+                  if (data && data.id && data.metrics) {
+                    return transformToCityWithMetrics(data as ApiCityData);
+                  }
+                }
+              } catch (e) {
+                console.warn(`Failed to fetch city ${id}:`, e);
+              }
+              return null;
+            });
+            const cities = await Promise.all(cityPromises);
+            const validCities = cities.filter((c): c is CityWithMetrics => c !== null);
+            setSelectedCities(validCities);
+            setSelectedIds(validCities.map(c => c.id));
+          }
+        }
+      } catch (e) {
+        console.warn('Failed to load selected cities from localStorage:', e);
       }
-    } catch (e) {
-      console.warn('Failed to load selected cities from localStorage');
-    }
-    setIsHydrated(true);
+      setIsHydrated(true);
+      setIsLoading(false);
+    };
+    
+    hydrateFromStorage();
   }, []);
 
   useEffect(() => {
@@ -91,6 +158,7 @@ export function SelectedCitiesProvider({ children }: { children: ReactNode }) {
         toggleCity,
         clearCities,
         isSelected,
+        isLoading,
         maxSelections: MAX_SELECTIONS,
       }}
     >
