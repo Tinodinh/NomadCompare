@@ -60,6 +60,12 @@ Preferred communication style: Simple, everyday language.
 
 ## API Endpoints
 
+### City Search & Data
+- `GET /api/cities/search?q=query&limit=30` - Search cities with accent-folding normalization
+- `GET /api/cities/featured` - Get featured cities for homepage display
+- `GET /api/cities/:id` - Get city by ID (e.g., "jp-tok" for Tokyo)
+- `GET /api/cities/by-country/:country` - Get all cities in a country
+
 ### Currency & Cost of Living
 - `GET /api/currencies` - List of supported currencies with symbols
 - `GET /api/exchange-rates?base=USD` - Live exchange rates from Frankfurter API (cached 24hr)
