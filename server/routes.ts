@@ -8,6 +8,7 @@ import {
   SUPPORTED_CURRENCIES 
 } from "./services/currencyService";
 import { getCostOfLiving, getApiUsageStats } from "./services/costOfLivingService";
+import { getVisaData, getAllCountriesWithVisaData, getWelcomeScoreRanking, getCountryByCity } from "./services/visaService";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/currencies", async (req, res) => {
@@ -69,6 +70,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("API usage error:", error);
       res.status(500).json({ error: "Failed to fetch API usage stats" });
+    }
+  });
+
+  app.get("/api/visa/:countryOrCity", async (req, res) => {
+    try {
+      const { countryOrCity } = req.params;
+      const countryParam = req.query.country as string | undefined;
+      
+      let country = countryParam || countryOrCity;
+      
+      if (!getVisaData(country)) {
+        const mappedCountry = getCountryByCity(countryOrCity);
+        if (mappedCountry) {
+          country = mappedCountry;
+        }
+      }
+      
+      const data = getVisaData(country);
+      if (!data) {
+        res.status(404).json({ error: "Visa data not available for this location" });
+        return;
+      }
+      res.json(data);
+    } catch (error) {
+      console.error("Visa data error:", error);
+      res.status(500).json({ error: "Failed to fetch visa data" });
+    }
+  });
+
+  app.get("/api/visa-ranking", async (req, res) => {
+    try {
+      const ranking = getWelcomeScoreRanking();
+      res.json({ ranking, countries: getAllCountriesWithVisaData() });
+    } catch (error) {
+      console.error("Visa ranking error:", error);
+      res.status(500).json({ error: "Failed to fetch visa ranking" });
     }
   });
 

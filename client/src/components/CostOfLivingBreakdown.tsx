@@ -9,6 +9,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import CostWhiskerChart from "@/components/CostWhiskerChart";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { 
@@ -335,33 +336,28 @@ export default function CostOfLivingBreakdown({
       </CardHeader>
       
       <CardContent className="space-y-3">
-        {costData?.categories?.map((category) => (
+        {costData?.categories?.filter(cat => cat && cat.label).map((category) => (
           <div
-            key={category.category}
-            className="flex justify-between items-center py-2 border-b last:border-b-0"
-            data-testid={`cost-category-${category.category}`}
+            key={category.category || category.label}
+            className="border-b last:border-b-0 pb-3"
+            data-testid={`cost-category-${category.category || 'unknown'}`}
           >
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 mb-1">
               <div className="text-muted-foreground">
                 {CATEGORY_ICONS[category.category] || <DollarSign className="w-4 h-4" />}
               </div>
-              <div>
-                <span className="text-sm font-medium">{category.label}</span>
-                <p className="text-xs text-muted-foreground">
-                  {category.items.length} item{category.items.length !== 1 ? 's' : ''}
-                </p>
-              </div>
-            </div>
-            <div className="text-right">
-              <span className="text-sm font-semibold">
-                {getCurrencySymbol(displayCurrency)}{formatAmount(getCategoryCostByMode(category))}
+              <span className="text-xs text-muted-foreground">
+                {category.items?.length || 0} item{(category.items?.length || 0) !== 1 ? 's' : ''}
               </span>
-              {lifestyleMode === "value" && category.items[0]?.minPrice && category.items[0]?.maxPrice && (
-                <p className="text-xs text-muted-foreground">
-                  Range: {getCurrencySymbol(displayCurrency)}{formatAmount(category.budgetCost)} - {getCurrencySymbol(displayCurrency)}{formatAmount(category.luxuryCost)}
-                </p>
-              )}
             </div>
+            <CostWhiskerChart
+              label={category.label || "Category"}
+              budgetCost={category.budgetCost ?? 0}
+              valueCost={category.valueCost ?? 0}
+              luxuryCost={category.luxuryCost ?? 0}
+              selectedMode={lifestyleMode}
+              currencySymbol={getCurrencySymbol(displayCurrency)}
+            />
           </div>
         ))}
         

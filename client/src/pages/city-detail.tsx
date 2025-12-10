@@ -7,6 +7,7 @@ import CategoryScoreBar from "@/components/CategoryScoreBar";
 import RadarChart from "@/components/RadarChart";
 import MetricsTable from "@/components/MetricsTable";
 import CostOfLivingBreakdown from "@/components/CostOfLivingBreakdown";
+import ConvenienceOfEntry from "@/components/ConvenienceOfEntry";
 import PopulationGrowthChart from "@/components/PopulationGrowthChart";
 import VisitorStatistics from "@/components/VisitorStatistics";
 import MigrationStatistics from "@/components/MigrationStatistics";
@@ -322,7 +323,10 @@ export default function CityDetail() {
                 />
               </div>
 
-              <CostOfLivingBreakdown cityName={mockCity.name} baseCurrency="USD" />
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <CostOfLivingBreakdown cityName={mockCity.name} country={mockCity.country} baseCurrency="USD" />
+                <ConvenienceOfEntry cityName={mockCity.name} country={mockCity.country} />
+              </div>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {categories.map((cat) => (
