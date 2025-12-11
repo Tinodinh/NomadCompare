@@ -7,6 +7,10 @@ const CACHE_TTL_HOURS = 48;
 const MONTHLY_API_BUDGET = 10;
 const COST_PER_API_CALL = 0.006;
 
+// RapidAPI Cost of Living API configuration
+const RAPIDAPI_HOST = "cost-of-living-and-prices.p.rapidapi.com";
+const RAPIDAPI_BASE_URL = `https://${RAPIDAPI_HOST}`;
+
 export interface CostCategory {
   category: string;
   label: string;
@@ -147,7 +151,230 @@ async function incrementApiUsage(): Promise<void> {
 }
 
 async function fetchFromExternalApi(cityName: string, country: string): Promise<any | null> {
-  return null;
+  const apiKey = process.env.RAPIDAPI_KEY;
+  
+  if (!apiKey) {
+    console.log("RapidAPI key not configured, using static data");
+    return null;
+  }
+
+  try {
+    // First, get city prices from the API
+    const encodedCity = encodeURIComponent(cityName);
+    const response = await fetch(
+      `${RAPIDAPI_BASE_URL}/prices?city_name=${encodedCity}&country_name=${encodeURIComponent(country)}`,
+      {
+        method: 'GET',
+        headers: {
+          'X-RapidAPI-Key': apiKey,
+          'X-RapidAPI-Host': RAPIDAPI_HOST,
+        },
+      }
+    );
+
+    if (!response.ok) {
+      console.error(`RapidAPI error: ${response.status} ${response.statusText}`);
+      return null;
+    }
+
+    const data = await response.json();
+    
+    if (!data.prices || data.prices.length === 0) {
+      console.log(`No price data found for ${cityName}, ${country}`);
+      return null;
+    }
+
+    // Transform the API response to our format
+    return transformApiResponse(data, cityName, country);
+  } catch (error) {
+    console.error("Error fetching from RapidAPI:", error);
+    return null;
+  }
+}
+
+// Transform RapidAPI response to our internal format
+function transformApiResponse(apiData: any, cityName: string, country: string): any {
+  const prices = apiData.prices || [];
+  const currency = apiData.currency || "USD";
+  
+  // Map API categories to our categories
+  const categoryMapping: Record<string, { key: string; items: string[] }> = {
+    "Rent Per Month": { key: "rent", items: [] },
+    "Buy Apartment Price": { key: "rent", items: [] },
+    "Restaurants": { key: "food", items: [] },
+    "Markets": { key: "food", items: [] },
+    "Transportation": { key: "transportation", items: [] },
+    "Utilities (Monthly)": { key: "utilities", items: [] },
+    "Sports And Leisure": { key: "entertainment", items: [] },
+    "Childcare": { key: "healthcare", items: [] },
+    "Clothing And Shoes": { key: "entertainment", items: [] },
+    "Salaries And Financing": { key: "food", items: [] }, // We'll skip this
+  };
+  
+  // Group prices by our categories
+  const categoryItems: Record<string, Array<{ name: string; averagePrice: number; minPrice?: number; maxPrice?: number }>> = {
+    rent: [],
+    food: [],
+    transportation: [],
+    utilities: [],
+    internet: [],
+    healthcare: [],
+    entertainment: [],
+  };
+  
+  for (const item of prices) {
+    const itemName = item.item_name || item.good_name || "";
+    const avgPrice = parseFloat(item.avg) || parseFloat(item.average_price) || 0;
+    const minPrice = parseFloat(item.min) || parseFloat(item.min_price) || undefined;
+    const maxPrice = parseFloat(item.max) || parseFloat(item.max_price) || undefined;
+    const category = item.category_name || "";
+    
+    // Skip if no valid price
+    if (avgPrice <= 0) continue;
+    
+    // Map to our category
+    let targetCategory = "entertainment"; // default
+    
+    if (category.includes("Rent") || itemName.toLowerCase().includes("apartment")) {
+      targetCategory = "rent";
+    } else if (category.includes("Restaurant") || category.includes("Market") || 
+               itemName.toLowerCase().includes("meal") || itemName.toLowerCase().includes("grocery") ||
+               itemName.toLowerCase().includes("bread") || itemName.toLowerCase().includes("milk") ||
+               itemName.toLowerCase().includes("egg") || itemName.toLowerCase().includes("rice")) {
+      targetCategory = "food";
+    } else if (category.includes("Transportation") || itemName.toLowerCase().includes("taxi") ||
+               itemName.toLowerCase().includes("bus") || itemName.toLowerCase().includes("gasoline") ||
+               itemName.toLowerCase().includes("train")) {
+      targetCategory = "transportation";
+    } else if (category.includes("Utilities") || itemName.toLowerCase().includes("electric") ||
+               itemName.toLowerCase().includes("water") || itemName.toLowerCase().includes("heating")) {
+      targetCategory = "utilities";
+    } else if (itemName.toLowerCase().includes("internet") || itemName.toLowerCase().includes("mobile") ||
+               itemName.toLowerCase().includes("phone")) {
+      targetCategory = "internet";
+    } else if (itemName.toLowerCase().includes("doctor") || itemName.toLowerCase().includes("health") ||
+               itemName.toLowerCase().includes("medicine") || category.includes("Childcare")) {
+      targetCategory = "healthcare";
+    } else if (category.includes("Sport") || category.includes("Leisure") ||
+               itemName.toLowerCase().includes("gym") || itemName.toLowerCase().includes("movie") ||
+               itemName.toLowerCase().includes("cinema") || itemName.toLowerCase().includes("fitness")) {
+      targetCategory = "entertainment";
+    }
+    
+    // Calculate monthly equivalents for certain items
+    let monthlyPrice = avgPrice;
+    let monthlyMin = minPrice;
+    let monthlyMax = maxPrice;
+    
+    // Estimate monthly costs for per-unit items
+    if (itemName.toLowerCase().includes("meal") && !itemName.toLowerCase().includes("mcmeal")) {
+      // Assume 15 restaurant meals per month
+      monthlyPrice = avgPrice * 15;
+      monthlyMin = minPrice ? minPrice * 15 : undefined;
+      monthlyMax = maxPrice ? maxPrice * 15 : undefined;
+    }
+    
+    categoryItems[targetCategory].push({
+      name: itemName,
+      averagePrice: monthlyPrice,
+      minPrice: monthlyMin,
+      maxPrice: monthlyMax,
+    });
+  }
+  
+  // Ensure we have at least rent data - aggregate to single representative items per category
+  const categories = [
+    {
+      key: "rent",
+      items: aggregateCategoryItems(categoryItems.rent, "rent"),
+    },
+    {
+      key: "food",
+      items: aggregateCategoryItems(categoryItems.food, "food"),
+    },
+    {
+      key: "transportation",
+      items: aggregateCategoryItems(categoryItems.transportation, "transportation"),
+    },
+    {
+      key: "utilities",
+      items: aggregateCategoryItems(categoryItems.utilities, "utilities"),
+    },
+    {
+      key: "internet",
+      items: aggregateCategoryItems(categoryItems.internet, "internet"),
+    },
+    {
+      key: "healthcare",
+      items: aggregateCategoryItems(categoryItems.healthcare, "healthcare"),
+    },
+    {
+      key: "entertainment",
+      items: aggregateCategoryItems(categoryItems.entertainment, "entertainment"),
+    },
+  ];
+  
+  return {
+    currency,
+    source: "RapidAPI Cost of Living",
+    categories,
+  };
+}
+
+// Aggregate multiple items into representative category items
+function aggregateCategoryItems(
+  items: Array<{ name: string; averagePrice: number; minPrice?: number; maxPrice?: number }>,
+  categoryKey: string
+): Array<{ name: string; averagePrice: number; minPrice?: number; maxPrice?: number }> {
+  if (items.length === 0) {
+    // Return default estimates if no data
+    return getDefaultCategoryItems(categoryKey);
+  }
+  
+  // Keep top 3-5 most relevant items per category
+  const relevantItems = items
+    .filter(item => item.averagePrice > 0)
+    .sort((a, b) => b.averagePrice - a.averagePrice)
+    .slice(0, 5);
+  
+  if (relevantItems.length === 0) {
+    return getDefaultCategoryItems(categoryKey);
+  }
+  
+  return relevantItems;
+}
+
+// Default items when API doesn't have data for a category
+function getDefaultCategoryItems(categoryKey: string): Array<{ name: string; averagePrice: number; minPrice?: number; maxPrice?: number }> {
+  const defaults: Record<string, Array<{ name: string; averagePrice: number; minPrice?: number; maxPrice?: number }>> = {
+    rent: [
+      { name: "1BR City Center", averagePrice: 1500, minPrice: 1000, maxPrice: 2200 },
+      { name: "1BR Outside Center", averagePrice: 1000, minPrice: 700, maxPrice: 1400 },
+    ],
+    food: [
+      { name: "Groceries (Monthly)", averagePrice: 350, minPrice: 250, maxPrice: 500 },
+      { name: "Restaurant Meal", averagePrice: 15, minPrice: 10, maxPrice: 25 },
+    ],
+    transportation: [
+      { name: "Monthly Transit Pass", averagePrice: 70, minPrice: 50, maxPrice: 100 },
+    ],
+    utilities: [
+      { name: "Electric/Gas/Water", averagePrice: 150, minPrice: 100, maxPrice: 200 },
+    ],
+    internet: [
+      { name: "Internet (60 Mbps)", averagePrice: 55, minPrice: 40, maxPrice: 80 },
+      { name: "Mobile Plan", averagePrice: 45, minPrice: 25, maxPrice: 70 },
+    ],
+    healthcare: [
+      { name: "Doctor Visit", averagePrice: 100, minPrice: 60, maxPrice: 150 },
+    ],
+    entertainment: [
+      { name: "Gym Membership", averagePrice: 50, minPrice: 30, maxPrice: 80 },
+      { name: "Movie Ticket", averagePrice: 12, minPrice: 8, maxPrice: 16 },
+    ],
+  };
+  
+  return defaults[categoryKey] || [];
 }
 
 async function cacheCostData(data: any, cityName: string, country: string): Promise<void> {
