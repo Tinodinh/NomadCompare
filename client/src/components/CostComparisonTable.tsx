@@ -14,28 +14,43 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { useState, useMemo } from "react";
+import { useQuery, useQueries } from "@tanstack/react-query";
 import type { CityWithMetrics } from "@shared/schema";
+import { Info } from "lucide-react";
 
 interface CostComparisonTableProps {
   cities: CityWithMetrics[];
 }
 
+interface CostOfLivingData {
+  cityName: string;
+  country: string;
+  currency: string;
+  totalMonthlyCost: number;
+  budgetTotal: number;
+  valueTotal: number;
+  luxuryTotal: number;
+  categories: Array<{
+    category: string;
+    label: string;
+    averageCost: number;
+    items: Array<{ name: string; averagePrice: number }>;
+  }>;
+  source: string;
+  isLiveData: boolean;
+}
+
 export default function CostComparisonTable({ cities }: CostComparisonTableProps) {
   const [selectedCurrency, setSelectedCurrency] = useState("USD");
 
-  //todo: remove mock functionality - get real cost data from API
-  const getCostData = (cityId: string) => {
-    const mockData: Record<string, Record<string, number>> = {
-      '1': { rent: 2800, food: 650, transport: 150, internet: 65, phone: 55, utilities: 180, healthcare: 450 },
-      '2': { rent: 1500, food: 450, transport: 120, internet: 45, phone: 40, utilities: 140, healthcare: 300 },
-      '4': { rent: 3200, food: 800, transport: 100, internet: 50, phone: 45, utilities: 160, healthcare: 500 },
-    };
-    return mockData[cityId] || { rent: 2000, food: 500, transport: 100, internet: 50, phone: 45, utilities: 150, healthcare: 400 };
-  };
+  // Fetch exchange rates
+  const { data: exchangeData } = useQuery<{ base: string; rates: Record<string, number> }>({
+    queryKey: ['/api/exchange-rates', 'USD'],
+  });
 
-  //todo: remove mock functionality - fetch real exchange rates from API
-  const exchangeRates: Record<string, number> = {
+  const exchangeRates = exchangeData?.rates || {
     USD: 1,
     EUR: 0.92,
     GBP: 0.79,
@@ -44,6 +59,64 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
     AUD: 1.52,
     CHF: 0.88,
     CNY: 7.24,
+  };
+
+  // Fetch cost of living for each city using useQueries (stable hook count)
+  const costQueries = useQueries({
+    queries: cities.map(city => ({
+      queryKey: ['/api/cost-of-living', city.name, city.country],
+      queryFn: async (): Promise<CostOfLivingData> => {
+        const res = await fetch(`/api/cost-of-living/${encodeURIComponent(city.name)}?country=${encodeURIComponent(city.country)}&currency=USD`);
+        if (!res.ok) throw new Error('Failed to fetch cost data');
+        return res.json();
+      },
+      staleTime: 1000 * 60 * 60, // 1 hour
+    })),
+  });
+
+  const isLoading = costQueries.some(q => q.isLoading);
+  const hasLiveData = costQueries.some(q => q.data?.isLiveData);
+
+  // Build cost data map
+  const costDataMap = useMemo(() => {
+    const map: Record<string, Record<string, number>> = {};
+    cities.forEach((city, i) => {
+      const data = costQueries[i]?.data;
+      if (data?.categories) {
+        const costs: Record<string, number> = {};
+        data.categories.forEach(cat => {
+          costs[cat.category] = cat.averageCost;
+        });
+        // Map to our display categories
+        map[city.id] = {
+          rent: costs['rent'] || 1500,
+          food: costs['food'] || 400,
+          transport: costs['transportation'] || 100,
+          internet: (costs['internet'] || 100) * 0.6,
+          phone: (costs['internet'] || 100) * 0.4,
+          utilities: costs['utilities'] || 150,
+          healthcare: costs['healthcare'] || 200,
+        };
+      } else {
+        // Default estimates based on housing score
+        const housingScore = city.metrics?.housingScore || 50;
+        const baseRent = 3000 - (housingScore * 20); // Higher score = lower rent
+        map[city.id] = {
+          rent: baseRent,
+          food: baseRent * 0.15,
+          transport: baseRent * 0.05,
+          internet: 50,
+          phone: 45,
+          utilities: baseRent * 0.06,
+          healthcare: baseRent * 0.1,
+        };
+      }
+    });
+    return map;
+  }, [cities, costQueries]);
+
+  const getCostData = (cityId: string) => {
+    return costDataMap[cityId] || { rent: 2000, food: 500, transport: 100, internet: 50, phone: 45, utilities: 150, healthcare: 400 };
   };
 
   const currencies = [
@@ -173,6 +246,18 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
             Exchange rate: 1 USD = {exchangeRates[selectedCurrency].toFixed(4)} {selectedCurrency}
           </p>
         )}
+
+        <div className="mt-4 p-3 bg-muted/50 rounded-lg flex items-center justify-between">
+          <p className="text-xs text-muted-foreground">
+            <strong>Data Source:</strong> {hasLiveData ? 'RapidAPI Cost of Living' : 'Modeled Estimates (2024)'}
+          </p>
+          {hasLiveData && (
+            <Badge variant="outline" className="text-xs gap-1">
+              <Info className="w-3 h-3" />
+              Live Data
+            </Badge>
+          )}
+        </div>
       </CardContent>
     </Card>
   );

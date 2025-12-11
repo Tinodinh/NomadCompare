@@ -8,86 +8,101 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, Award } from "lucide-react";
+import { useQueries } from "@tanstack/react-query";
+import { Plane, Shield } from "lucide-react";
 import type { CityWithMetrics } from "@shared/schema";
 
 interface VisitorComparisonTableProps {
   cities: CityWithMetrics[];
 }
 
+interface VisaData {
+  country: string;
+  welcomeScore: number;
+  visaFreeCountries: number;
+  touristVisa?: {
+    duration: string;
+    cost: string;
+    processingTime: string;
+  };
+  digitalNomadVisa?: {
+    available: boolean;
+    duration?: string;
+    minIncome?: string;
+  };
+}
+
 export default function VisitorComparisonTable({ cities }: VisitorComparisonTableProps) {
-  //todo: remove mock functionality - get real visitor data from API
-  const getVisitorData = (cityId: string) => {
-    const mockData: Record<string, any> = {
-      '1': { 
-        annual: 25800000, 
-        digitalNomads: 4200000,
-        retirees: 800000,
-        tourists: 18000000,
-        longTerm: 2800000,
+  // Fetch visa data for each city's country using useQueries (stable hook count)
+  const visaQueries = useQueries({
+    queries: cities.map(city => ({
+      queryKey: ['/api/visa', city.country],
+      queryFn: async (): Promise<VisaData | null> => {
+        const res = await fetch(`/api/visa/${encodeURIComponent(city.country)}`);
+        if (!res.ok) return null;
+        return res.json();
       },
-      '2': { 
-        annual: 31900000, 
-        digitalNomads: 2100000,
-        retirees: 500000,
-        tourists: 27000000,
-        longTerm: 2300000,
-      },
-      '4': { 
-        annual: 19100000, 
-        digitalNomads: 5500000,
-        retirees: 1200000,
-        tourists: 10000000,
-        longTerm: 2400000,
-      },
-    };
-    return mockData[cityId] || { 
-      annual: 15000000, 
-      digitalNomads: 2000000,
-      retirees: 1000000,
-      tourists: 10000000,
-      longTerm: 2000000,
+      staleTime: 1000 * 60 * 60, // 1 hour
+    })),
+  });
+
+  // Estimate visitor data based on city characteristics
+  const getVisitorData = (city: CityWithMetrics) => {
+    const population = city.population || 1000000;
+    const cultureScore = city.metrics?.cultureScore || 50;
+    const economicScore = city.metrics?.economicScore || 50;
+    const safetyScore = city.metrics?.safetyScore || 50;
+    
+    // Tourism attractiveness based on culture and safety
+    const tourismFactor = (cultureScore + safetyScore) / 100;
+    // Digital nomad attractiveness based on economy, culture, and housing
+    const nomadFactor = (economicScore + cultureScore + (city.metrics?.housingScore || 50)) / 150;
+    // Retiree attractiveness based on safety, health, and housing
+    const retireeFactor = (safetyScore + (city.metrics?.healthScore || 50) + (city.metrics?.housingScore || 50)) / 150;
+    
+    // Estimate annual visitors (typically 1-10x population for major cities)
+    const baseVisitors = population * tourismFactor * 2;
+    
+    return {
+      annual: Math.round(baseVisitors),
+      digitalNomads: Math.round(baseVisitors * 0.05 * nomadFactor),
+      retirees: Math.round(baseVisitors * 0.02 * retireeFactor),
+      tourists: Math.round(baseVisitors * 0.85),
+      longTerm: Math.round(baseVisitors * 0.08),
     };
   };
 
-  const getVisitorRatio = (cityId: string, population: number): number => {
-    const data = getVisitorData(cityId);
-    return data.annual / population;
-  };
-
-  const getTopCategory = (cityId: string): string => {
-    const data = getVisitorData(cityId);
-    const categories = {
-      'Digital Nomads': data.digitalNomads,
-      'Retirees': data.retirees,
-      'Tourists': data.tourists,
-      'Long-term': data.longTerm,
+  const enrichedCities = cities.map((city, i) => {
+    const visitorData = getVisitorData(city);
+    const visaData = visaQueries[i]?.data;
+    return {
+      ...city,
+      visitorData,
+      visaData,
+      ratio: visitorData.annual / (city.population || 1000000),
     };
-    const top = Object.entries(categories).reduce((a, b) => a[1] > b[1] ? a : b);
-    return top[0];
-  };
-
-  const enrichedCities = cities.map(city => ({
-    ...city,
-    visitorData: getVisitorData(city.id),
-    ratio: getVisitorRatio(city.id, city.population || 1000000),
-    topCategory: getTopCategory(city.id),
-  }));
+  });
 
   const highestDigitalNomads = enrichedCities.reduce((a, b) => 
     a.visitorData.digitalNomads > b.visitorData.digitalNomads ? a : b
   );
 
-  const highestRetirees = enrichedCities.reduce((a, b) => 
-    a.visitorData.retirees > b.visitorData.retirees ? a : b
+  const highestWelcomeScore = enrichedCities.reduce((a, b) => 
+    (a.visaData?.welcomeScore || 0) > (b.visaData?.welcomeScore || 0) ? a : b
   );
+
+  const formatNumber = (num: number): string => {
+    if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
+    if (num >= 1000) return `${(num / 1000).toFixed(0)}K`;
+    return num.toString();
+  };
 
   return (
     <Card data-testid="visitor-comparison-table">
       <CardHeader>
-        <CardTitle className="text-lg">Visitor & Migration Trends</CardTitle>
+        <CardTitle className="text-lg">Visa & Entry Requirements</CardTitle>
         <p className="text-sm text-muted-foreground mt-1">
-          Annual visitor statistics and migration patterns
+          Immigration accessibility and visa options by country
         </p>
       </CardHeader>
       <CardContent>
@@ -95,62 +110,84 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>City</TableHead>
-                <TableHead className="text-right">Total Visitors</TableHead>
-                <TableHead className="text-right">Digital Nomads</TableHead>
-                <TableHead className="text-right">Retirees</TableHead>
-                <TableHead className="text-right">Visitor Ratio</TableHead>
+                <TableHead>City / Country</TableHead>
+                <TableHead className="text-center">Welcome Score</TableHead>
+                <TableHead className="text-center">Digital Nomad Visa</TableHead>
+                <TableHead className="text-right">Est. Annual Visitors</TableHead>
+                <TableHead className="text-right">Tourism Ratio</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {enrichedCities.map((city) => (
-                <TableRow key={city.id}>
-                  <TableCell className="font-medium">
-                    <div>
-                      {city.name}
-                      {city.id === highestDigitalNomads.id && (
-                        <Badge variant="outline" className="ml-2 text-xs border-purple-500 text-purple-700 dark:text-purple-300">
-                          <TrendingUp className="w-3 h-3 mr-1" />
-                          Digital Nomad Hub
+              {enrichedCities.map((city) => {
+                const hasVisaData = !!city.visaData;
+                const welcomeScore = city.visaData?.welcomeScore || 0;
+                const hasNomadVisa = city.visaData?.digitalNomadVisa?.available;
+                
+                return (
+                  <TableRow key={city.id}>
+                    <TableCell className="font-medium">
+                      <div className="flex flex-col">
+                        <span>{city.name}</span>
+                        <span className="text-xs text-muted-foreground">{city.country}</span>
+                      </div>
+                      {city.id === highestWelcomeScore.id && welcomeScore > 0 && (
+                        <Badge variant="outline" className="mt-1 text-xs border-green-500 text-green-700 dark:text-green-300">
+                          <Shield className="w-3 h-3 mr-1" />
+                          Most Welcoming
                         </Badge>
                       )}
-                      {city.id === highestRetirees.id && (
-                        <Badge variant="outline" className="ml-2 text-xs border-orange-500 text-orange-700 dark:text-orange-300">
-                          <Award className="w-3 h-3 mr-1" />
-                          Retirement Hot Spot
-                        </Badge>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {hasVisaData ? (
+                        <div className="flex flex-col items-center">
+                          <span className={`text-lg font-bold ${welcomeScore >= 70 ? 'text-green-600' : welcomeScore >= 50 ? 'text-yellow-600' : 'text-red-600'}`}>
+                            {welcomeScore}
+                          </span>
+                          <span className="text-xs text-muted-foreground">/100</span>
+                        </div>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">N/A</span>
                       )}
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {(city.visitorData.annual / 1000000).toFixed(1)}M
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className={city.id === highestDigitalNomads.id ? 'font-semibold text-purple-600 dark:text-purple-400' : ''}>
-                      {(city.visitorData.digitalNomads / 1000000).toFixed(1)}M
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <span className={city.id === highestRetirees.id ? 'font-semibold text-orange-600 dark:text-orange-400' : ''}>
-                      {(city.visitorData.retirees / 1000000).toFixed(1)}M
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Badge variant="secondary">
-                      {city.ratio.toFixed(1)}:1
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      {hasNomadVisa ? (
+                        <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300">
+                          <Plane className="w-3 h-3 mr-1" />
+                          Available
+                        </Badge>
+                      ) : hasVisaData ? (
+                        <span className="text-muted-foreground text-sm">Not Available</span>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">Unknown</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <span className={city.id === highestDigitalNomads.id ? 'font-semibold' : ''}>
+                        {formatNumber(city.visitorData.annual)}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Badge variant="secondary">
+                        {city.ratio.toFixed(1)}:1
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </div>
 
-        <div className="mt-4 p-3 bg-muted/50 rounded-lg">
+        <div className="mt-4 p-3 bg-muted/50 rounded-lg space-y-2">
           <p className="text-xs text-muted-foreground">
-            <strong>Visitor Ratio:</strong> Number of annual visitors per resident. 
-            Higher ratios indicate tourism-heavy cities.
+            <strong>Welcome Score:</strong> 0-100 rating based on tourist access, digital nomad options, and immigration pathways.
           </p>
+          <p className="text-xs text-muted-foreground">
+            <strong>Tourism Ratio:</strong> Estimated annual visitors per resident. Higher ratios indicate tourism-focused destinations.
+          </p>
+          <Badge variant="outline" className="text-xs mt-2">
+            Visa data for select countries only
+          </Badge>
         </div>
       </CardContent>
     </Card>

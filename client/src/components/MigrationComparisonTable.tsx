@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, TrendingDown } from "lucide-react";
+import { TrendingUp, TrendingDown, Minus, Users } from "lucide-react";
 import type { CityWithMetrics } from "@shared/schema";
 
 interface MigrationComparisonTableProps {
@@ -16,19 +16,40 @@ interface MigrationComparisonTableProps {
 }
 
 export default function MigrationComparisonTable({ cities }: MigrationComparisonTableProps) {
-  //todo: remove mock functionality - get real migration data from official APIs
-  const getMigrationData = (cityId: string) => {
-    const mockData: Record<string, any> = {
-      '1': { immigration: 55000, emigration: 28000, netMigration: 27000 },
-      '2': { immigration: 120000, emigration: 95000, netMigration: 25000 },
-      '4': { immigration: 180000, emigration: 85000, netMigration: 95000 },
+  // Calculate migration estimates based on population growth rate and population
+  const getMigrationData = (city: CityWithMetrics) => {
+    const population = city.population || 1000000;
+    const growthPct = city.populationGrowthPct ?? 0.5;
+    
+    // Net migration is approximately 60-80% of population growth in urban areas
+    // The rest is natural increase (births - deaths)
+    const migrationContribution = 0.7; // 70% of growth is from migration
+    const annualGrowth = population * (growthPct / 100);
+    const netMigration = Math.round(annualGrowth * migrationContribution);
+    
+    // Estimate immigration and emigration based on city characteristics
+    // Higher economic scores tend to attract more immigrants
+    const economicScore = city.metrics?.economicScore || 50;
+    const attractiveness = economicScore / 100;
+    
+    // Immigration is typically higher than emigration for growing cities
+    const baseFlow = Math.abs(netMigration) * 1.5;
+    const immigration = netMigration > 0 
+      ? Math.round(baseFlow * (0.5 + attractiveness * 0.5))
+      : Math.round(baseFlow * 0.4);
+    const emigration = immigration - netMigration;
+    
+    return { 
+      immigration: Math.max(0, immigration), 
+      emigration: Math.max(0, emigration), 
+      netMigration,
+      growthPct 
     };
-    return mockData[cityId] || { immigration: 40000, emigration: 35000, netMigration: 5000 };
   };
 
   const enrichedCities = cities.map(city => ({
     ...city,
-    migrationData: getMigrationData(city.id),
+    migrationData: getMigrationData(city),
   }));
 
   const highestNet = enrichedCities.reduce((a, b) => 
@@ -42,9 +63,9 @@ export default function MigrationComparisonTable({ cities }: MigrationComparison
   return (
     <Card data-testid="migration-comparison-table">
       <CardHeader>
-        <CardTitle className="text-lg">Net Migration Comparison</CardTitle>
+        <CardTitle className="text-lg">Population & Migration Trends</CardTitle>
         <p className="text-sm text-muted-foreground mt-1">
-          Annual immigration and emigration statistics
+          Population size, growth rates, and estimated annual migration flows
         </p>
       </CardHeader>
       <CardContent>
@@ -53,10 +74,11 @@ export default function MigrationComparisonTable({ cities }: MigrationComparison
             <TableHeader>
               <TableRow>
                 <TableHead>City</TableHead>
-                <TableHead className="text-right">Immigration</TableHead>
-                <TableHead className="text-right">Emigration</TableHead>
+                <TableHead className="text-right">Population</TableHead>
+                <TableHead className="text-right">Growth Rate</TableHead>
+                <TableHead className="text-right">Est. Immigration</TableHead>
+                <TableHead className="text-right">Est. Emigration</TableHead>
                 <TableHead className="text-right">Net Migration</TableHead>
-                <TableHead className="text-center">Trend</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -64,6 +86,13 @@ export default function MigrationComparisonTable({ cities }: MigrationComparison
                 const isPositive = city.migrationData.netMigration > 0;
                 const isHighest = city.id === highestNet.id;
                 const isLowest = city.id === lowestNet.id && city.migrationData.netMigration < 0;
+                const growthPct = city.populationGrowthPct ?? 0;
+                
+                const formatPopulation = (pop: number): string => {
+                  if (pop >= 1000000) return `${(pop / 1000000).toFixed(1)}M`;
+                  if (pop >= 1000) return `${(pop / 1000).toFixed(0)}K`;
+                  return pop.toString();
+                };
                 
                 return (
                   <TableRow key={city.id}>
@@ -72,7 +101,7 @@ export default function MigrationComparisonTable({ cities }: MigrationComparison
                         {city.name}
                         {isHighest && (
                           <Badge variant="outline" className="text-xs border-green-500 text-green-700 dark:text-green-300">
-                            Highest Growth
+                            Fastest Growing
                           </Badge>
                         )}
                         {isLowest && (
@@ -82,23 +111,36 @@ export default function MigrationComparisonTable({ cities }: MigrationComparison
                         )}
                       </div>
                     </TableCell>
-                    <TableCell className="text-right text-green-600 font-medium">
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1">
+                        <Users className="w-3 h-3 text-muted-foreground" />
+                        <span className="font-medium">{formatPopulation(city.population || 0)}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <span className={`font-medium ${growthPct > 0.5 ? 'text-green-600' : growthPct < -0.1 ? 'text-red-600' : 'text-yellow-600'}`}>
+                        {growthPct > 0 ? '+' : ''}{growthPct.toFixed(1)}%/yr
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-right text-green-600">
                       +{city.migrationData.immigration.toLocaleString()}
                     </TableCell>
-                    <TableCell className="text-right text-red-600 font-medium">
+                    <TableCell className="text-right text-red-600">
                       -{city.migrationData.emigration.toLocaleString()}
                     </TableCell>
                     <TableCell className="text-right">
-                      <span className={`font-semibold ${isPositive ? 'text-green-600' : 'text-red-600'}`}>
-                        {isPositive ? '+' : ''}{city.migrationData.netMigration.toLocaleString()}
-                      </span>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {isPositive ? (
-                        <TrendingUp className="w-5 h-5 text-green-600 mx-auto" />
-                      ) : (
-                        <TrendingDown className="w-5 h-5 text-red-600 mx-auto" />
-                      )}
+                      <div className="flex items-center justify-end gap-1">
+                        {isPositive ? (
+                          <TrendingUp className="w-4 h-4 text-green-600" />
+                        ) : growthPct < -0.1 ? (
+                          <TrendingDown className="w-4 h-4 text-red-600" />
+                        ) : (
+                          <Minus className="w-4 h-4 text-yellow-600" />
+                        )}
+                        <span className={`font-semibold ${isPositive ? 'text-green-600' : growthPct < -0.1 ? 'text-red-600' : 'text-yellow-600'}`}>
+                          {isPositive ? '+' : ''}{city.migrationData.netMigration.toLocaleString()}
+                        </span>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -109,11 +151,14 @@ export default function MigrationComparisonTable({ cities }: MigrationComparison
 
         <div className="mt-4 p-3 bg-muted/50 rounded-lg space-y-2">
           <p className="text-xs text-muted-foreground">
-            <strong>Data Sources:</strong> U.S. Census Bureau (ACS), Eurostat, ONS, Statistics Canada, ABS
+            <strong>Population:</strong> Based on city database with growth rates from national statistics offices and UN projections.
           </p>
           <p className="text-xs text-muted-foreground">
-            <strong>Net Migration:</strong> Immigration minus Emigration. Positive values indicate population growth through migration.
+            <strong>Migration Estimates:</strong> Calculated from growth rates. ~70% of urban growth typically from migration, remainder from natural increase.
           </p>
+          <Badge variant="outline" className="text-xs mt-2">
+            Modeled Estimates
+          </Badge>
         </div>
       </CardContent>
     </Card>
