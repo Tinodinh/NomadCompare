@@ -17,6 +17,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useState, useMemo } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import type { CityWithMetrics } from "@shared/schema";
 import { Info } from "lucide-react";
 
@@ -66,8 +67,8 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
     queries: cities.map(city => ({
       queryKey: ['/api/cost-of-living', city.name, city.country],
       queryFn: async (): Promise<CostOfLivingData> => {
-        const res = await fetch(`/api/cost-of-living/${encodeURIComponent(city.name)}?country=${encodeURIComponent(city.country)}&currency=USD`);
-        if (!res.ok) throw new Error('Failed to fetch cost data');
+        const url = `/api/cost-of-living/${encodeURIComponent(city.name)}?country=${encodeURIComponent(city.country)}&currency=USD`;
+        const res = await apiRequest('GET', url);
         return res.json();
       },
       staleTime: 1000 * 60 * 60, // 1 hour

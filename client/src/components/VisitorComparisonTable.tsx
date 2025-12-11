@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useQueries } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { Plane, Shield } from "lucide-react";
 import type { CityWithMetrics } from "@shared/schema";
 
@@ -38,9 +39,12 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
     queries: cities.map(city => ({
       queryKey: ['/api/visa', city.country],
       queryFn: async (): Promise<VisaData | null> => {
-        const res = await fetch(`/api/visa/${encodeURIComponent(city.country)}`);
-        if (!res.ok) return null;
-        return res.json();
+        try {
+          const res = await apiRequest('GET', `/api/visa/${encodeURIComponent(city.country)}`);
+          return res.json();
+        } catch {
+          return null;
+        }
       },
       staleTime: 1000 * 60 * 60, // 1 hour
     })),

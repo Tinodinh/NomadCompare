@@ -116,7 +116,14 @@ Preferred communication style: Simple, everyday language.
 
 ### External APIs
 - **Frankfurter API** (`api.frankfurter.dev`): Free currency exchange rates, cached 24 hours
+- **RapidAPI Cost of Living** (optional): Set RAPIDAPI_KEY to enable live cost data; falls back to static estimates
 - **Cost of Living APIs**: Cached 48 hours with monthly budget tracking
+
+### Comparison Tables
+- **CostComparisonTable**: Fetches cost data via useQueries for stable hook count, displays rent/food/transport/utilities
+- **MigrationComparisonTable**: Shows real population, growth rates, and estimated migration (calculated from growth %)
+- **VisitorComparisonTable**: Fetches visa data from /api/visa, shows welcome scores and digital nomad visa availability
+- All tables use data source indicators (Modeled Estimates badge, Live Data indicator)
 
 ### UI Dependencies
 - **Radix UI**: Accessible component primitives (dialog, dropdown, tabs, etc.)
