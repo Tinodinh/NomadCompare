@@ -19,7 +19,7 @@ import { useState, useMemo } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { CityWithMetrics } from "@shared/schema";
-import { Info, TrendingUp, TrendingDown, Minus } from "lucide-react";
+import { Info, TrendingUp, TrendingDown, Minus, Server, Database, HelpCircle } from "lucide-react";
 
 interface CostComparisonTableProps {
   cities: CityWithMetrics[];
@@ -195,6 +195,41 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
     return costQueries[cityIndex]?.data?.costTrendPct ?? 2.5;
   };
 
+  // Get data quality for a city's cost data
+  const getDataQuality = (cityIndex: number): { type: 'live' | 'static' | 'default'; source: string } => {
+    const data = costQueries[cityIndex]?.data;
+    if (!data) return { type: 'default', source: 'Fallback' };
+    if (data.isLiveData) return { type: 'live', source: data.source || 'RapidAPI' };
+    if (data.source?.includes('Static')) return { type: 'static', source: 'Researched' };
+    return { type: 'default', source: 'Regional Estimate' };
+  };
+
+  // Render data quality badge
+  const renderDataQuality = (quality: { type: 'live' | 'static' | 'default'; source: string }) => {
+    if (quality.type === 'live') {
+      return (
+        <span className="flex items-center gap-1 text-green-600 text-xs">
+          <Server className="w-3 h-3" />
+          <span>Live</span>
+        </span>
+      );
+    } else if (quality.type === 'static') {
+      return (
+        <span className="flex items-center gap-1 text-blue-600 text-xs">
+          <Database className="w-3 h-3" />
+          <span>Static</span>
+        </span>
+      );
+    } else {
+      return (
+        <span className="flex items-center gap-1 text-muted-foreground text-xs">
+          <HelpCircle className="w-3 h-3" />
+          <span>Est.</span>
+        </span>
+      );
+    }
+  };
+
   // Render cost trend indicator
   const renderTrendIndicator = (trendPct: number) => {
     if (trendPct > 5) {
@@ -290,9 +325,12 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
             <TableHeader>
               <TableRow>
                 <TableHead className="w-40">Category</TableHead>
-                {cities.map((city) => (
+                {cities.map((city, index) => (
                   <TableHead key={city.id} className="text-right">
-                    {city.name}
+                    <div className="flex flex-col items-end gap-1">
+                      <span>{city.name}</span>
+                      {renderDataQuality(getDataQuality(index))}
+                    </div>
                   </TableHead>
                 ))}
               </TableRow>

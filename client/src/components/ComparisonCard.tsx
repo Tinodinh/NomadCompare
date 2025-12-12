@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import ScoreBadge from "./ScoreBadge";
 import CategoryScoreBar from "./CategoryScoreBar";
-import { X, MapPin, Users, TrendingUp, TrendingDown, Minus, Info } from "lucide-react";
+import { X, MapPin, Users, TrendingUp, TrendingDown, Minus, Info, Database, Server, Calculator, HelpCircle } from "lucide-react";
 import type { CityWithMetrics, PopulationTier } from "@shared/schema";
 import { CATEGORY_LABELS } from "@shared/schema";
 
@@ -94,24 +94,45 @@ export default function ComparisonCard({ city, customScore, onRemove }: Comparis
           <ScoreBadge score={displayScore} size="lg" />
         </div>
         
-        {/* Data Source Label */}
-        {isModeled && (
-          <div className="mt-2 flex justify-center">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge variant="outline" className="text-xs gap-1 cursor-help">
-                  <Info className="w-3 h-3" />
-                  Modeled Scores
+        {/* Data Quality Indicator */}
+        <div className="mt-2 flex justify-center">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              {city.metricsDataSource?.reliability === 'real' ? (
+                <Badge variant="outline" className="text-xs gap-1 cursor-help bg-green-500/10 text-green-700 border-green-300">
+                  <Server className="w-3 h-3" />
+                  Live Data
                 </Badge>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p className="text-xs max-w-48">
-                  Quality scores are modeled from composite indices including Numbeo, OECD, and World Bank data.
-                </p>
-              </TooltipContent>
-            </Tooltip>
-          </div>
-        )}
+              ) : city.dataSource?.source?.includes('Static') || city.dataSource?.source?.includes('Research') ? (
+                <Badge variant="outline" className="text-xs gap-1 cursor-help bg-blue-500/10 text-blue-700 border-blue-300">
+                  <Database className="w-3 h-3" />
+                  Researched
+                </Badge>
+              ) : isModeled ? (
+                <Badge variant="outline" className="text-xs gap-1 cursor-help bg-amber-500/10 text-amber-700 border-amber-300">
+                  <Calculator className="w-3 h-3" />
+                  Estimated
+                </Badge>
+              ) : (
+                <Badge variant="outline" className="text-xs gap-1 cursor-help">
+                  <HelpCircle className="w-3 h-3" />
+                  Default
+                </Badge>
+              )}
+            </TooltipTrigger>
+            <TooltipContent>
+              <p className="text-xs max-w-52">
+                {city.metricsDataSource?.reliability === 'real' 
+                  ? "Real-time data from verified sources and APIs."
+                  : city.dataSource?.source?.includes('Static') || city.dataSource?.source?.includes('Research')
+                  ? "City-specific data from curated research sources."
+                  : isModeled
+                  ? "Scores estimated from composite indices (Numbeo, OECD, World Bank)."
+                  : "Generic estimates using regional averages."}
+              </p>
+            </TooltipContent>
+          </Tooltip>
+        </div>
       </CardHeader>
       <CardContent className="space-y-3">
         {categories.map((cat) => (

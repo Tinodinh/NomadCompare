@@ -250,7 +250,7 @@ function CityListFallback({
             {selectedCities.length >= 2 && (
               <Link href="/compare">
                 <Button size="sm" data-testid="button-compare">
-                  Compare {selectedCities.length} Cities
+                  Compare 6 Cities
                 </Button>
               </Link>
             )}
@@ -602,7 +602,7 @@ export default function GlobeVisualization({
             {selectedCities.length >= 2 && (
               <Link href="/compare">
                 <Button size="sm" data-testid="button-compare">
-                  Compare {selectedCities.length} Cities
+                  Compare 6 Cities
                 </Button>
               </Link>
             )}
