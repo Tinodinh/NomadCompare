@@ -10,26 +10,35 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useQueries } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { Plane, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 import type { CityWithMetrics } from "@shared/schema";
 
 interface VisitorComparisonTableProps {
   cities: CityWithMetrics[];
 }
 
+interface VisaType {
+  name: string;
+  duration: string;
+  requirements?: string[];
+  incomeRequired?: string;
+  investmentRequired?: string;
+  pathToResidency: boolean;
+}
+
 interface VisaData {
   country: string;
   welcomeScore: number;
-  visaFreeCountries: number;
-  touristVisa?: {
-    duration: string;
-    cost: string;
-    processingTime: string;
-  };
-  digitalNomadVisa?: {
-    available: boolean;
-    duration?: string;
-    minIncome?: string;
+  visaFreeCountries?: number;
+  touristStayLength?: string;
+  visaTypes?: {
+    tourist?: VisaType;
+    digitalNomad?: VisaType;
+    skilledWorker?: VisaType;
+    unskilledWorker?: VisaType;
+    retiree?: VisaType;
+    investor?: VisaType;
+    entrepreneur?: VisaType;
   };
 }
 
@@ -116,7 +125,7 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
               <TableRow>
                 <TableHead>City / Country</TableHead>
                 <TableHead className="text-center">Welcome Score</TableHead>
-                <TableHead className="text-center">Digital Nomad Visa</TableHead>
+                <TableHead className="text-center">Visa Types Available</TableHead>
                 <TableHead className="text-right">Est. Annual Visitors</TableHead>
                 <TableHead className="text-right">Tourism Ratio</TableHead>
               </TableRow>
@@ -125,7 +134,19 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
               {enrichedCities.map((city) => {
                 const hasVisaData = !!city.visaData;
                 const welcomeScore = city.visaData?.welcomeScore || 0;
-                const hasNomadVisa = city.visaData?.digitalNomadVisa?.available;
+                
+                // Get available visa types
+                const visaTypes = city.visaData?.visaTypes || {};
+                const availableVisaTypes: { key: string; label: string }[] = [];
+                
+                if (visaTypes.retiree) availableVisaTypes.push({ key: 'retiree', label: 'Retiree' });
+                if (visaTypes.investor) availableVisaTypes.push({ key: 'investor', label: 'Investor' });
+                if (visaTypes.skilledWorker) availableVisaTypes.push({ key: 'skilled', label: 'Skilled Worker' });
+                if (visaTypes.digitalNomad && visaTypes.digitalNomad.name !== 'No Digital Nomad Visa') {
+                  availableVisaTypes.push({ key: 'nomad', label: 'Digital Nomad' });
+                }
+                if (visaTypes.entrepreneur) availableVisaTypes.push({ key: 'entrepreneur', label: 'Entrepreneur' });
+                if (visaTypes.unskilledWorker) availableVisaTypes.push({ key: 'worker', label: 'Worker' });
                 
                 return (
                   <TableRow key={city.id}>
@@ -153,16 +174,29 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
                         <span className="text-muted-foreground text-sm">N/A</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-center">
-                      {hasNomadVisa ? (
-                        <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300">
-                          <Plane className="w-3 h-3 mr-1" />
-                          Available
-                        </Badge>
+                    <TableCell>
+                      {hasVisaData && availableVisaTypes.length > 0 ? (
+                        <div className="flex flex-wrap gap-1 justify-center">
+                          {availableVisaTypes.slice(0, 4).map((visa) => (
+                            <Badge 
+                              key={visa.key} 
+                              variant="secondary" 
+                              className="text-xs"
+                              data-testid={`visa-type-${visa.key}-${city.id}`}
+                            >
+                              {visa.label}
+                            </Badge>
+                          ))}
+                          {availableVisaTypes.length > 4 && (
+                            <Badge variant="outline" className="text-xs">
+                              +{availableVisaTypes.length - 4} more
+                            </Badge>
+                          )}
+                        </div>
                       ) : hasVisaData ? (
-                        <span className="text-muted-foreground text-sm">Not Available</span>
+                        <span className="text-muted-foreground text-sm text-center block">Tourist only</span>
                       ) : (
-                        <span className="text-muted-foreground text-sm">Unknown</span>
+                        <span className="text-muted-foreground text-sm text-center block">Unknown</span>
                       )}
                     </TableCell>
                     <TableCell className="text-right">
@@ -184,7 +218,10 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
 
         <div className="mt-4 p-3 bg-muted/50 rounded-lg space-y-2">
           <p className="text-xs text-muted-foreground">
-            <strong>Welcome Score:</strong> 0-100 rating based on tourist access, digital nomad options, and immigration pathways.
+            <strong>Welcome Score:</strong> 0-100 rating based on tourist access, visa options, and immigration pathways.
+          </p>
+          <p className="text-xs text-muted-foreground">
+            <strong>Visa Types:</strong> Retiree, Investor, Skilled Worker, Digital Nomad, Entrepreneur, and other long-term visa options.
           </p>
           <p className="text-xs text-muted-foreground">
             <strong>Tourism Ratio:</strong> Estimated annual visitors per resident. Higher ratios indicate tourism-focused destinations.
