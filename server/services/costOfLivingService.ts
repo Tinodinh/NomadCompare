@@ -286,6 +286,12 @@ function transformApiResponse(apiData: any, cityName: string, country: string): 
     else if (itemNameLower.includes("internet") || itemNameLower.includes("mobile") ||
              (itemNameLower.includes("prepaid") && itemNameLower.includes("min"))) {
       targetCategory = "internet";
+      // Per-minute mobile tariff - estimate 500 minutes/month
+      if (itemNameLower.includes("prepaid") && itemNameLower.includes("min")) {
+        monthlyPrice = avgPrice * 500;
+        monthlyMin = minPrice ? minPrice * 500 : undefined;
+        monthlyMax = maxPrice ? maxPrice * 500 : undefined;
+      }
     }
     // HEALTHCARE: Doctor visits, not schools
     else if (itemNameLower.includes("doctor") || itemNameLower.includes("cold") ||
@@ -349,6 +355,17 @@ function transformApiResponse(apiData: any, cityName: string, country: string): 
   };
 }
 
+// Minimum reasonable monthly costs by category (in USD) to filter out garbage data
+const MIN_MONTHLY_COSTS: Record<string, number> = {
+  rent: 50,           // Even cheapest places have some rent
+  food: 20,           // Monthly food must be at least this
+  transportation: 5,  // Some transport cost
+  utilities: 10,      // Basic utilities
+  internet: 5,        // Monthly internet/phone
+  healthcare: 5,      // Doctor visit cost
+  entertainment: 2,   // Basic entertainment
+};
+
 // Aggregate multiple items into representative category items
 function aggregateCategoryItems(
   items: Array<{ name: string; averagePrice: number; minPrice?: number; maxPrice?: number }>,
@@ -359,9 +376,11 @@ function aggregateCategoryItems(
     return getDefaultCategoryItems(categoryKey);
   }
   
-  // Keep top 3-5 most relevant items per category
+  const minCost = MIN_MONTHLY_COSTS[categoryKey] || 1;
+  
+  // Keep top 3-5 most relevant items per category, filtering out near-zero values
   const relevantItems = items
-    .filter(item => item.averagePrice > 0)
+    .filter(item => item.averagePrice >= minCost)
     .sort((a, b) => b.averagePrice - a.averagePrice)
     .slice(0, 5);
   
@@ -468,6 +487,12 @@ async function formatCachedData(
       if (maxPrice) maxPrice = await convertCurrency(maxPrice, baseCurrency, targetCurrency);
     }
     
+    // Skip items below minimum threshold (garbage data filter)
+    const minCost = MIN_MONTHLY_COSTS[item.category] || 1;
+    if (avgPrice < minCost) {
+      continue;
+    }
+    
     const tiers = calculateTierPrices(minPrice, maxPrice, avgPrice);
     
     categoryMap[item.category].push({
@@ -487,7 +512,25 @@ async function formatCachedData(
   let luxuryTotal = 0;
   
   for (const cat of COST_CATEGORIES) {
-    const items = categoryMap[cat.key] || [];
+    let items = categoryMap[cat.key] || [];
+    
+    // If no valid items after filtering, use defaults
+    if (items.length === 0) {
+      const defaultItems = getDefaultCategoryItems(cat.key);
+      items = defaultItems.map(item => {
+        const tiers = calculateTierPrices(item.minPrice, item.maxPrice, item.averagePrice);
+        return {
+          name: item.name,
+          averagePrice: item.averagePrice,
+          minPrice: item.minPrice,
+          maxPrice: item.maxPrice,
+          budgetPrice: tiers.budget,
+          valuePrice: tiers.value,
+          luxuryPrice: tiers.luxury,
+        };
+      });
+    }
+    
     const avgCost = items.reduce((sum, item) => sum + item.averagePrice, 0);
     const budgetCost = items.reduce((sum, item) => sum + item.budgetPrice, 0);
     const valueCost = items.reduce((sum, item) => sum + item.valuePrice, 0);
