@@ -59,8 +59,8 @@ const COST_CATEGORIES = [
 // Cities with curated Numbeo-verified data - prefer static over API for accuracy
 const CURATED_CITIES = [
   "Da Nang", "Ho Chi Minh City", "Hanoi", "Seoul", "Busan", "Taipei", "Bangkok", 
-  "Chiang Mai", "Tokyo", "Singapore", "Nairobi", "Cape Town", "Lisbon", "Berlin", 
-  "Mexico City", "Medellin", "Bali", "Kuala Lumpur", "Buenos Aires"
+  "Chiang Mai", "Koh Samui", "Phuket", "Tokyo", "Singapore", "Nairobi", "Cape Town", 
+  "Lisbon", "Berlin", "Mexico City", "Medellin", "Bali", "Kuala Lumpur", "Buenos Aires"
 ];
 
 export async function getCostOfLiving(
@@ -675,9 +675,11 @@ function getCostTrend(cityName: string, country: string): number {
     "Austin": 6.5,      // Tech migration
     "Nashville": 6.3,   // Growing popularity
     "Bali": 6.0,        // Digital nomad surge
+    "Phuket": 5.8,      // Tourism recovery + expats
     
     // Moderately increasing (3-6% annual)
     "Bangkok": 5.2,     // Growing digital nomad hub
+    "Koh Samui": 4.5,   // Island tourism growth
     "Ho Chi Minh City": 4.8, // Expat growth + development
     "Mexico City": 4.8, // Peso strength + remote workers
     "Medellin": 4.5,    // Digital nomad influx
@@ -1190,6 +1192,114 @@ function getStaticCostData(cityName: string, country: string): any {
         },
       ],
     },
+    // Thailand - Koh Samui (Numbeo 2024)
+    "Koh Samui": {
+      currency: "USD",
+      source: "Numbeo Research (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center (Chaweng)", averagePrice: 500, minPrice: 350, maxPrice: 700 },
+            { name: "1BR Outside Center", averagePrice: 320, minPrice: 220, maxPrice: 450 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 200, minPrice: 150, maxPrice: 300 },
+            { name: "Dining Out (Monthly)", averagePrice: 180, minPrice: 100, maxPrice: 300 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Scooter Rental", averagePrice: 100, minPrice: 70, maxPrice: 140 },
+            { name: "Songthaew/Taxi (Monthly)", averagePrice: 50, minPrice: 25, maxPrice: 80 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water", averagePrice: 80, minPrice: 50, maxPrice: 130 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (High-speed)", averagePrice: 25, minPrice: 18, maxPrice: 40 },
+            { name: "Mobile Plan", averagePrice: 15, minPrice: 8, maxPrice: 25 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Health Insurance (Monthly)", averagePrice: 120, minPrice: 70, maxPrice: 200 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 45, minPrice: 30, maxPrice: 70 },
+            { name: "Entertainment (Monthly)", averagePrice: 80, minPrice: 40, maxPrice: 140 },
+          ],
+        },
+      ],
+    },
+    // Thailand - Phuket (Numbeo 2024)
+    "Phuket": {
+      currency: "USD",
+      source: "Numbeo Research (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center (Patong)", averagePrice: 550, minPrice: 380, maxPrice: 800 },
+            { name: "1BR Outside Tourist Areas", averagePrice: 350, minPrice: 220, maxPrice: 500 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 220, minPrice: 160, maxPrice: 320 },
+            { name: "Dining Out (Monthly)", averagePrice: 200, minPrice: 120, maxPrice: 350 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Scooter Rental", averagePrice: 100, minPrice: 70, maxPrice: 140 },
+            { name: "Grab/Taxi (Monthly)", averagePrice: 70, minPrice: 35, maxPrice: 120 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water/Cooling", averagePrice: 90, minPrice: 60, maxPrice: 140 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (High-speed)", averagePrice: 25, minPrice: 18, maxPrice: 40 },
+            { name: "Mobile Plan", averagePrice: 15, minPrice: 8, maxPrice: 25 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Health Insurance (Monthly)", averagePrice: 130, minPrice: 80, maxPrice: 220 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 50, minPrice: 35, maxPrice: 80 },
+            { name: "Entertainment (Monthly)", averagePrice: 100, minPrice: 50, maxPrice: 180 },
+          ],
+        },
+      ],
+    },
     // Indonesia - Bali (Numbeo 2024)
     "Bali": {
       currency: "USD",
@@ -1408,58 +1518,56 @@ function getStaticCostData(cityName: string, country: string): any {
         },
       ],
     },
-    // South Korea
+    // South Korea - Busan (Numbeo 2024) - 12% cheaper than Seoul
     "Busan": {
-      currency: "KRW",
-      source: "Static Estimates (2024)",
+      currency: "USD",
+      source: "Numbeo Research (2024)",
       categories: [
         {
           key: "rent",
           items: [
-            { name: "1BR City Center", averagePrice: 600000, minPrice: 450000, maxPrice: 850000 },
-            { name: "1BR Outside Center", averagePrice: 400000, minPrice: 300000, maxPrice: 550000 },
+            { name: "1BR City Center", averagePrice: 550, minPrice: 400, maxPrice: 750 },
+            { name: "1BR Outside Center", averagePrice: 380, minPrice: 280, maxPrice: 520 },
           ],
         },
         {
           key: "food",
           items: [
-            { name: "Groceries (Monthly)", averagePrice: 300000, minPrice: 200000, maxPrice: 450000 },
-            { name: "Local Restaurant", averagePrice: 9000, minPrice: 6000, maxPrice: 15000 },
-            { name: "Coffee", averagePrice: 5000, minPrice: 3500, maxPrice: 7000 },
+            { name: "Groceries (Monthly)", averagePrice: 280, minPrice: 180, maxPrice: 400 },
+            { name: "Dining Out (Monthly)", averagePrice: 180, minPrice: 100, maxPrice: 300 },
           ],
         },
         {
           key: "transportation",
           items: [
-            { name: "Metro Monthly Pass", averagePrice: 55000, minPrice: 45000, maxPrice: 70000 },
-            { name: "Taxi (5km)", averagePrice: 8000, minPrice: 5000, maxPrice: 12000 },
+            { name: "Metro/Bus Pass", averagePrice: 45, minPrice: 35, maxPrice: 60 },
+            { name: "Taxi (Monthly est.)", averagePrice: 50, minPrice: 25, maxPrice: 85 },
           ],
         },
         {
           key: "utilities",
           items: [
-            { name: "Electric/Gas/Water", averagePrice: 150000, minPrice: 100000, maxPrice: 220000 },
+            { name: "Electric/Gas/Water", averagePrice: 120, minPrice: 80, maxPrice: 170 },
           ],
         },
         {
           key: "internet",
           items: [
-            { name: "Internet (100 Mbps)", averagePrice: 30000, minPrice: 20000, maxPrice: 45000 },
-            { name: "Mobile Plan", averagePrice: 50000, minPrice: 30000, maxPrice: 80000 },
+            { name: "Internet (100 Mbps)", averagePrice: 25, minPrice: 18, maxPrice: 38 },
+            { name: "Mobile Plan", averagePrice: 40, minPrice: 25, maxPrice: 60 },
           ],
         },
         {
           key: "healthcare",
           items: [
-            { name: "Doctor Visit", averagePrice: 30000, minPrice: 15000, maxPrice: 50000 },
-            { name: "NHIS Premium (Monthly)", averagePrice: 120000, minPrice: 80000, maxPrice: 200000 },
+            { name: "NHIS Premium (Monthly)", averagePrice: 100, minPrice: 70, maxPrice: 160 },
           ],
         },
         {
           key: "entertainment",
           items: [
-            { name: "Gym Membership", averagePrice: 80000, minPrice: 50000, maxPrice: 150000 },
-            { name: "Movie Ticket", averagePrice: 12000, minPrice: 9000, maxPrice: 15000 },
+            { name: "Gym Membership", averagePrice: 55, minPrice: 35, maxPrice: 90 },
+            { name: "Entertainment (Monthly)", averagePrice: 60, minPrice: 35, maxPrice: 100 },
           ],
         },
       ],
