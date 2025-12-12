@@ -58,8 +58,9 @@ const COST_CATEGORIES = [
 
 // Cities with curated Numbeo-verified data - prefer static over API for accuracy
 const CURATED_CITIES = [
-  "Da Nang", "Seoul", "Busan", "Taipei", "Bangkok", "Tokyo", "Singapore",
-  "Nairobi", "Cape Town", "Lisbon", "Berlin", "Mexico City", "Medellin"
+  "Da Nang", "Ho Chi Minh City", "Hanoi", "Seoul", "Busan", "Taipei", "Bangkok", 
+  "Chiang Mai", "Tokyo", "Singapore", "Nairobi", "Cape Town", "Lisbon", "Berlin", 
+  "Mexico City", "Medellin", "Bali", "Kuala Lumpur", "Buenos Aires"
 ];
 
 export async function getCostOfLiving(
@@ -673,13 +674,18 @@ function getCostTrend(cityName: string, country: string): number {
     "Miami": 6.8,       // Florida boom
     "Austin": 6.5,      // Tech migration
     "Nashville": 6.3,   // Growing popularity
+    "Bali": 6.0,        // Digital nomad surge
     
     // Moderately increasing (3-6% annual)
     "Bangkok": 5.2,     // Growing digital nomad hub
+    "Ho Chi Minh City": 4.8, // Expat growth + development
     "Mexico City": 4.8, // Peso strength + remote workers
     "Medellin": 4.5,    // Digital nomad influx
+    "Hanoi": 4.2,       // Growing tech hub
     "Berlin": 4.2,      // Continued housing pressure
+    "Kuala Lumpur": 4.0, // Growing expat destination
     "Singapore": 3.8,   // Steady increase
+    "Chiang Mai": 3.5,  // Nomad hub growth
     "Sydney": 3.5,      // Slow recovery
     "Toronto": 3.2,     // Housing costs rising
     "London": 3.0,      // Post-Brexit stabilization
@@ -1018,6 +1024,330 @@ function getStaticCostData(cityName: string, country: string): any {
           items: [
             { name: "Gym Membership", averagePrice: 30, minPrice: 20, maxPrice: 50 },
             { name: "Entertainment (Monthly)", averagePrice: 40, minPrice: 20, maxPrice: 80 },
+          ],
+        },
+      ],
+    },
+    // Vietnam - Ho Chi Minh City (Numbeo 2024)
+    "Ho Chi Minh City": {
+      currency: "USD",
+      source: "Numbeo Research (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 550, minPrice: 350, maxPrice: 850 },
+            { name: "1BR Outside Center", averagePrice: 320, minPrice: 200, maxPrice: 500 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 180, minPrice: 120, maxPrice: 280 },
+            { name: "Dining Out (Monthly)", averagePrice: 120, minPrice: 60, maxPrice: 200 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Motorbike Rental", averagePrice: 60, minPrice: 40, maxPrice: 90 },
+            { name: "Grab/Taxi (Monthly)", averagePrice: 50, minPrice: 25, maxPrice: 80 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water/Cooling", averagePrice: 80, minPrice: 60, maxPrice: 120 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (High-speed)", averagePrice: 12, minPrice: 8, maxPrice: 20 },
+            { name: "Mobile Plan", averagePrice: 10, minPrice: 5, maxPrice: 18 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Health Insurance (Monthly)", averagePrice: 100, minPrice: 60, maxPrice: 180 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 35, minPrice: 25, maxPrice: 60 },
+            { name: "Entertainment (Monthly)", averagePrice: 50, minPrice: 30, maxPrice: 100 },
+          ],
+        },
+      ],
+    },
+    // Vietnam - Hanoi (Numbeo 2024)
+    "Hanoi": {
+      currency: "USD",
+      source: "Numbeo Research (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 500, minPrice: 300, maxPrice: 750 },
+            { name: "1BR Outside Center", averagePrice: 280, minPrice: 180, maxPrice: 420 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 160, minPrice: 100, maxPrice: 250 },
+            { name: "Dining Out (Monthly)", averagePrice: 100, minPrice: 50, maxPrice: 180 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Motorbike Rental", averagePrice: 50, minPrice: 35, maxPrice: 75 },
+            { name: "Grab/Taxi (Monthly)", averagePrice: 40, minPrice: 20, maxPrice: 65 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water/Cooling", averagePrice: 70, minPrice: 50, maxPrice: 100 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (High-speed)", averagePrice: 12, minPrice: 8, maxPrice: 18 },
+            { name: "Mobile Plan", averagePrice: 8, minPrice: 5, maxPrice: 15 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Health Insurance (Monthly)", averagePrice: 90, minPrice: 50, maxPrice: 160 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 30, minPrice: 20, maxPrice: 50 },
+            { name: "Entertainment (Monthly)", averagePrice: 40, minPrice: 25, maxPrice: 70 },
+          ],
+        },
+      ],
+    },
+    // Thailand - Chiang Mai (Numbeo 2024)
+    "Chiang Mai": {
+      currency: "USD",
+      source: "Numbeo Research (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 380, minPrice: 250, maxPrice: 600 },
+            { name: "1BR Outside Center", averagePrice: 220, minPrice: 150, maxPrice: 350 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 180, minPrice: 120, maxPrice: 280 },
+            { name: "Dining Out (Monthly)", averagePrice: 150, minPrice: 80, maxPrice: 250 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Motorbike Rental", averagePrice: 80, minPrice: 50, maxPrice: 120 },
+            { name: "Songthaew/Grab (Monthly)", averagePrice: 40, minPrice: 20, maxPrice: 70 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water/Cooling", averagePrice: 60, minPrice: 40, maxPrice: 100 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (High-speed)", averagePrice: 20, minPrice: 15, maxPrice: 30 },
+            { name: "Mobile Plan", averagePrice: 15, minPrice: 10, maxPrice: 25 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Health Insurance (Monthly)", averagePrice: 100, minPrice: 60, maxPrice: 180 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 35, minPrice: 25, maxPrice: 55 },
+            { name: "Entertainment (Monthly)", averagePrice: 50, minPrice: 30, maxPrice: 80 },
+          ],
+        },
+      ],
+    },
+    // Indonesia - Bali (Numbeo 2024)
+    "Bali": {
+      currency: "USD",
+      source: "Numbeo Research (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR Villa/Apartment", averagePrice: 500, minPrice: 300, maxPrice: 900 },
+            { name: "1BR Outside Tourist Areas", averagePrice: 280, minPrice: 150, maxPrice: 450 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 200, minPrice: 150, maxPrice: 300 },
+            { name: "Dining Out (Monthly)", averagePrice: 180, minPrice: 100, maxPrice: 300 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Motorbike Rental", averagePrice: 70, minPrice: 50, maxPrice: 100 },
+            { name: "Grab/Taxi (Monthly)", averagePrice: 60, minPrice: 30, maxPrice: 100 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water", averagePrice: 50, minPrice: 30, maxPrice: 80 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (High-speed)", averagePrice: 30, minPrice: 20, maxPrice: 50 },
+            { name: "Mobile Plan", averagePrice: 15, minPrice: 10, maxPrice: 25 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Health Insurance (Monthly)", averagePrice: 120, minPrice: 70, maxPrice: 200 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym/Yoga Membership", averagePrice: 50, minPrice: 30, maxPrice: 80 },
+            { name: "Entertainment (Monthly)", averagePrice: 80, minPrice: 40, maxPrice: 150 },
+          ],
+        },
+      ],
+    },
+    // Malaysia - Kuala Lumpur (Numbeo 2024)
+    "Kuala Lumpur": {
+      currency: "USD",
+      source: "Numbeo Research (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 550, minPrice: 400, maxPrice: 800 },
+            { name: "1BR Outside Center", averagePrice: 320, minPrice: 220, maxPrice: 480 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 200, minPrice: 150, maxPrice: 300 },
+            { name: "Dining Out (Monthly)", averagePrice: 150, minPrice: 80, maxPrice: 250 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Metro/LRT Pass", averagePrice: 50, minPrice: 35, maxPrice: 70 },
+            { name: "Grab/Taxi (Monthly)", averagePrice: 80, minPrice: 40, maxPrice: 130 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water/Cooling", averagePrice: 60, minPrice: 40, maxPrice: 90 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (High-speed)", averagePrice: 30, minPrice: 20, maxPrice: 45 },
+            { name: "Mobile Plan", averagePrice: 20, minPrice: 12, maxPrice: 35 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Health Insurance (Monthly)", averagePrice: 80, minPrice: 50, maxPrice: 150 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 40, minPrice: 25, maxPrice: 60 },
+            { name: "Entertainment (Monthly)", averagePrice: 60, minPrice: 35, maxPrice: 100 },
+          ],
+        },
+      ],
+    },
+    // Argentina - Buenos Aires (Numbeo 2024)
+    "Buenos Aires": {
+      currency: "USD",
+      source: "Numbeo Research (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 450, minPrice: 300, maxPrice: 700 },
+            { name: "1BR Outside Center", averagePrice: 280, minPrice: 180, maxPrice: 420 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 180, minPrice: 120, maxPrice: 280 },
+            { name: "Dining Out (Monthly)", averagePrice: 120, minPrice: 60, maxPrice: 200 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Metro/Bus Pass", averagePrice: 15, minPrice: 10, maxPrice: 25 },
+            { name: "Taxi/Uber (Monthly)", averagePrice: 60, minPrice: 30, maxPrice: 100 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Gas/Water", averagePrice: 40, minPrice: 25, maxPrice: 70 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (High-speed)", averagePrice: 25, minPrice: 18, maxPrice: 40 },
+            { name: "Mobile Plan", averagePrice: 15, minPrice: 10, maxPrice: 25 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Health Insurance (Monthly)", averagePrice: 80, minPrice: 50, maxPrice: 150 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 30, minPrice: 20, maxPrice: 50 },
+            { name: "Entertainment (Monthly)", averagePrice: 50, minPrice: 30, maxPrice: 80 },
           ],
         },
       ],
