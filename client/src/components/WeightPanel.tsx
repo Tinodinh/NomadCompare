@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import WeightSlider from "./WeightSlider";
 import { DEFAULT_WEIGHTS, CATEGORY_LABELS } from "@shared/schema";
 import { RotateCcw, Calculator } from "lucide-react";
@@ -62,14 +63,18 @@ export default function WeightPanel({ weights, onChange, onApply }: WeightPanelP
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
-        {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
-          <WeightSlider
-            key={key}
-            category={label}
-            weight={weights[key] || 0}
-            onChange={(value) => handleWeightChange(key, value)}
-          />
-        ))}
+        <ScrollArea className="max-h-[40vh] pr-3">
+          <div className="space-y-4">
+            {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
+              <WeightSlider
+                key={key}
+                category={label}
+                weight={weights[key] || 0}
+                onChange={(value) => handleWeightChange(key, value)}
+              />
+            ))}
+          </div>
+        </ScrollArea>
         
         <div className="pt-2 border-t">
           <div className="flex justify-between items-center mb-2">
