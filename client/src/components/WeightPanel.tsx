@@ -63,8 +63,8 @@ export default function WeightPanel({ weights, onChange, onApply }: WeightPanelP
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
-        <ScrollArea className="max-h-[40vh] pr-3">
-          <div className="space-y-4">
+        <ScrollArea className="h-[40vh] pr-3" style={{ maxHeight: '40vh' }}>
+          <div className="space-y-4 pr-4">
             {Object.entries(CATEGORY_LABELS).map(([key, label]) => (
               <WeightSlider
                 key={key}
