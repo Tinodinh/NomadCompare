@@ -151,14 +151,14 @@ export default function MigrationComparisonTable({ cities }: MigrationComparison
 
         <div className="mt-4 p-3 bg-muted/50 rounded-lg space-y-2">
           <p className="text-xs text-muted-foreground">
-            <strong>Population:</strong> Based on city database with growth rates from national statistics offices and UN projections.
+            <strong>Population:</strong> Real data from UN World Urbanization Prospects 2022.
           </p>
           <p className="text-xs text-muted-foreground">
-            <strong>Migration Estimates:</strong> Calculated from growth rates. ~70% of urban growth typically from migration, remainder from natural increase.
+            <strong>Growth Rate:</strong> Real data from UN DESA Population Division projections (2020-2025).
           </p>
-          <Badge variant="outline" className="text-xs mt-2">
-            Modeled Estimates
-          </Badge>
+          <p className="text-xs text-muted-foreground">
+            <strong>Migration:</strong> <em>Modeled estimates</em> - calculated from growth rates assuming ~70% of urban growth is from migration.
+          </p>
         </div>
       </CardContent>
     </Card>

@@ -247,13 +247,13 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
 
         <div className="mt-4 p-3 bg-muted/50 rounded-lg space-y-2">
           <p className="text-xs text-muted-foreground">
-            <strong>Welcome Score:</strong> 0-100 rating based on tourist access, visa options, and immigration pathways. Scores marked with * are estimated from city metrics.
+            <strong>Welcome Score:</strong> 0-100 rating based on tourist access, visa options, and immigration pathways. Scores marked with * are <em>estimated</em> from city metrics.
           </p>
           <p className="text-xs text-muted-foreground">
-            <strong>Visa Types:</strong> Retiree, Investor, Skilled Worker, Digital Nomad, Entrepreneur, and other long-term visa options.
+            <strong>Visa Types:</strong> Retiree, Investor, Skilled Worker, Digital Nomad, Entrepreneur - researched for select countries only.
           </p>
           <p className="text-xs text-muted-foreground">
-            <strong>Tourism Ratio:</strong> Estimated annual visitors per resident. Higher ratios indicate tourism-focused destinations.
+            <strong>Annual Visitors & Tourism Ratio:</strong> <em>Modeled estimates</em> - calculated from population, culture, and safety scores. Not real tourism statistics.
           </p>
         </div>
       </CardContent>
