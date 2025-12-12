@@ -195,21 +195,8 @@ async function fetchFromExternalApi(cityName: string, country: string): Promise<
 // Transform RapidAPI response to our internal format
 function transformApiResponse(apiData: any, cityName: string, country: string): any {
   const prices = apiData.prices || [];
-  const currency = apiData.currency || "USD";
-  
-  // Map API categories to our categories
-  const categoryMapping: Record<string, { key: string; items: string[] }> = {
-    "Rent Per Month": { key: "rent", items: [] },
-    "Buy Apartment Price": { key: "rent", items: [] },
-    "Restaurants": { key: "food", items: [] },
-    "Markets": { key: "food", items: [] },
-    "Transportation": { key: "transportation", items: [] },
-    "Utilities (Monthly)": { key: "utilities", items: [] },
-    "Sports And Leisure": { key: "entertainment", items: [] },
-    "Childcare": { key: "healthcare", items: [] },
-    "Clothing And Shoes": { key: "entertainment", items: [] },
-    "Salaries And Financing": { key: "food", items: [] }, // We'll skip this
-  };
+  // Get currency from first price item's currency_code, or fallback to USD
+  const currency = prices[0]?.currency_code || apiData.currency || "USD";
   
   // Group prices by our categories
   const categoryItems: Record<string, Array<{ name: string; averagePrice: number; minPrice?: number; maxPrice?: number }>> = {
@@ -224,6 +211,7 @@ function transformApiResponse(apiData: any, cityName: string, country: string): 
   
   for (const item of prices) {
     const itemName = item.item_name || item.good_name || "";
+    const itemNameLower = itemName.toLowerCase();
     const avgPrice = parseFloat(item.avg) || parseFloat(item.average_price) || 0;
     const minPrice = parseFloat(item.min) || parseFloat(item.min_price) || undefined;
     const maxPrice = parseFloat(item.max) || parseFloat(item.max_price) || undefined;
@@ -232,54 +220,93 @@ function transformApiResponse(apiData: any, cityName: string, country: string): 
     // Skip if no valid price
     if (avgPrice <= 0) continue;
     
-    // Map to our category
-    let targetCategory = "entertainment"; // default
+    // SKIP items that are NOT monthly costs
+    // Skip property PURCHASE prices (per square meter)
+    if (itemNameLower.includes("per square meter") || itemNameLower.includes("to buy")) continue;
+    // Skip car purchases
+    if (itemNameLower.includes("volkswagen") || itemNameLower.includes("toyota") || 
+        itemNameLower.includes("new car") || itemNameLower.includes("equivalent new")) continue;
+    // Skip school fees (yearly)
+    if (itemNameLower.includes("school") || itemNameLower.includes("preschool") || 
+        itemNameLower.includes("kindergarten") || itemNameLower.includes("yearly")) continue;
+    // Skip salary data
+    if (itemNameLower.includes("salary") || itemNameLower.includes("mortgage")) continue;
     
-    if (category.includes("Rent") || itemName.toLowerCase().includes("apartment")) {
-      targetCategory = "rent";
-    } else if (category.includes("Restaurant") || category.includes("Market") || 
-               itemName.toLowerCase().includes("meal") || itemName.toLowerCase().includes("grocery") ||
-               itemName.toLowerCase().includes("bread") || itemName.toLowerCase().includes("milk") ||
-               itemName.toLowerCase().includes("egg") || itemName.toLowerCase().includes("rice")) {
-      targetCategory = "food";
-    } else if (category.includes("Transportation") || itemName.toLowerCase().includes("taxi") ||
-               itemName.toLowerCase().includes("bus") || itemName.toLowerCase().includes("gasoline") ||
-               itemName.toLowerCase().includes("train")) {
-      targetCategory = "transportation";
-    } else if (category.includes("Utilities") || itemName.toLowerCase().includes("electric") ||
-               itemName.toLowerCase().includes("water") || itemName.toLowerCase().includes("heating")) {
-      targetCategory = "utilities";
-    } else if (itemName.toLowerCase().includes("internet") || itemName.toLowerCase().includes("mobile") ||
-               itemName.toLowerCase().includes("phone")) {
-      targetCategory = "internet";
-    } else if (itemName.toLowerCase().includes("doctor") || itemName.toLowerCase().includes("health") ||
-               itemName.toLowerCase().includes("medicine") || category.includes("Childcare")) {
-      targetCategory = "healthcare";
-    } else if (category.includes("Sport") || category.includes("Leisure") ||
-               itemName.toLowerCase().includes("gym") || itemName.toLowerCase().includes("movie") ||
-               itemName.toLowerCase().includes("cinema") || itemName.toLowerCase().includes("fitness")) {
-      targetCategory = "entertainment";
-    }
-    
-    // Calculate monthly equivalents for certain items
+    // Map to our category - only include relevant monthly costs
+    let targetCategory: string | null = null;
     let monthlyPrice = avgPrice;
     let monthlyMin = minPrice;
     let monthlyMax = maxPrice;
     
-    // Estimate monthly costs for per-unit items
-    if (itemName.toLowerCase().includes("meal") && !itemName.toLowerCase().includes("mcmeal")) {
-      // Assume 15 restaurant meals per month
-      monthlyPrice = avgPrice * 15;
-      monthlyMin = minPrice ? minPrice * 15 : undefined;
-      monthlyMax = maxPrice ? maxPrice * 15 : undefined;
+    // RENT: Only monthly apartment rentals
+    if (category.includes("Rent Per Month") || 
+        (itemNameLower.includes("apartment") && !itemNameLower.includes("buy"))) {
+      targetCategory = "rent";
+    }
+    // FOOD: Restaurants and groceries
+    else if (category.includes("Restaurant") || category.includes("Market")) {
+      targetCategory = "food";
+      // Estimate monthly food costs from per-item prices
+      if (itemNameLower.includes("meal") && !itemNameLower.includes("mcmeal")) {
+        // Assume 8 restaurant meals per month for a representative cost
+        monthlyPrice = avgPrice * 8;
+        monthlyMin = minPrice ? minPrice * 8 : undefined;
+        monthlyMax = maxPrice ? maxPrice * 8 : undefined;
+      } else if (!itemNameLower.includes("meal")) {
+        // Individual grocery items - estimate monthly consumption
+        monthlyPrice = avgPrice * 4; // 4 units per month avg
+        monthlyMin = minPrice ? minPrice * 4 : undefined;
+        monthlyMax = maxPrice ? maxPrice * 4 : undefined;
+      }
+    }
+    // TRANSPORTATION: Only transit passes, taxi, gas - NOT cars
+    else if (category.includes("Transportation")) {
+      if (itemNameLower.includes("monthly pass") || itemNameLower.includes("one-way") ||
+          itemNameLower.includes("taxi") || itemNameLower.includes("gasoline") ||
+          itemNameLower.includes("petrol")) {
+        targetCategory = "transportation";
+        // Estimate monthly from one-way tickets
+        if (itemNameLower.includes("one-way")) {
+          monthlyPrice = avgPrice * 44; // ~44 trips/month
+          monthlyMin = minPrice ? minPrice * 44 : undefined;
+          monthlyMax = maxPrice ? maxPrice * 44 : undefined;
+        } else if (itemNameLower.includes("gasoline") || itemNameLower.includes("petrol")) {
+          monthlyPrice = avgPrice * 40; // ~40 liters/month
+          monthlyMin = minPrice ? minPrice * 40 : undefined;
+          monthlyMax = maxPrice ? maxPrice * 40 : undefined;
+        }
+      }
+    }
+    // UTILITIES
+    else if (category.includes("Utilities")) {
+      targetCategory = "utilities";
+    }
+    // INTERNET & PHONE
+    else if (itemNameLower.includes("internet") || itemNameLower.includes("mobile") ||
+             (itemNameLower.includes("prepaid") && itemNameLower.includes("min"))) {
+      targetCategory = "internet";
+    }
+    // HEALTHCARE: Doctor visits, not schools
+    else if (itemNameLower.includes("doctor") || itemNameLower.includes("cold") ||
+             itemNameLower.includes("medicine") || itemNameLower.includes("antibiotic")) {
+      targetCategory = "healthcare";
+    }
+    // ENTERTAINMENT: Fitness, movies, sports
+    else if (category.includes("Sport") || category.includes("Leisure") ||
+             itemNameLower.includes("fitness") || itemNameLower.includes("gym") ||
+             itemNameLower.includes("movie") || itemNameLower.includes("cinema") ||
+             itemNameLower.includes("tennis") || itemNameLower.includes("club")) {
+      targetCategory = "entertainment";
     }
     
-    categoryItems[targetCategory].push({
-      name: itemName,
-      averagePrice: monthlyPrice,
-      minPrice: monthlyMin,
-      maxPrice: monthlyMax,
-    });
+    if (targetCategory) {
+      categoryItems[targetCategory].push({
+        name: itemName,
+        averagePrice: monthlyPrice,
+        minPrice: monthlyMin,
+        maxPrice: monthlyMax,
+      });
+    }
   }
   
   // Ensure we have at least rent data - aggregate to single representative items per category
