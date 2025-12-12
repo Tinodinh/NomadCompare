@@ -16,7 +16,7 @@ interface SelectedCitiesContextType {
 const SelectedCitiesContext = createContext<SelectedCitiesContextType | undefined>(undefined);
 
 const STORAGE_KEY = 'selectedCityIds';
-const MAX_SELECTIONS = 5;
+const MAX_SELECTIONS = 6;
 
 interface ApiCityData {
   id: string;

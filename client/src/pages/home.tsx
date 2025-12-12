@@ -125,7 +125,7 @@ export default function Home() {
         <div className="mb-6 text-center">
           <h2 className="text-3xl font-bold mb-3">Explore Quality of Life Worldwide</h2>
           <p className="text-lg text-muted-foreground mb-4">
-            Click cities on the globe to compare up to 5 destinations
+            Click cities on the globe to compare up to 6 destinations
           </p>
           <div className="max-w-md mx-auto">
             <CitySearch onSearch={setSearchQuery} placeholder="Search cities to highlight..." />
