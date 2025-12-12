@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import CitySearch from "@/components/CitySearch";
 import GlobeVisualization from "@/components/GlobeVisualization";
+import FeedbackButton from "@/components/FeedbackButton";
 import { useSelectedCities } from "@/context/SelectedCitiesContext";
 import type { CityWithMetrics } from "@shared/schema";
 import { Globe, AlertCircle } from "lucide-react";
@@ -117,6 +118,7 @@ export default function Home() {
               <Globe className="w-6 h-6 text-primary" />
               NomadCompare
             </h1>
+            <FeedbackButton />
           </div>
         </div>
       </header>

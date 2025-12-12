@@ -72,11 +72,20 @@ export const apiUsageTracking = pgTable("api_usage_tracking", {
   lastUpdated: timestamp("last_updated").defaultNow(),
 });
 
+export const feedbackSubmissions = pgTable("feedback_submissions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  email: text("email").notNull(),
+  feedback: text("feedback"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertCitySchema = createInsertSchema(cities).omit({ id: true, lastUpdated: true });
 export const insertQualityMetricsSchema = createInsertSchema(qualityMetrics).omit({ id: true, lastUpdated: true });
 export const insertDetailedMetricsSchema = createInsertSchema(detailedMetrics).omit({ id: true, lastUpdated: true });
 export const insertExchangeRateSchema = createInsertSchema(exchangeRatesCache).omit({ id: true, fetchedAt: true });
 export const insertCostOfLivingSchema = createInsertSchema(costOfLivingCache).omit({ id: true, fetchedAt: true });
+export const insertFeedbackSchema = createInsertSchema(feedbackSubmissions).omit({ id: true, createdAt: true });
 
 export type City = typeof cities.$inferSelect;
 export type QualityMetrics = typeof qualityMetrics.$inferSelect;
@@ -84,6 +93,8 @@ export type DetailedMetric = typeof detailedMetrics.$inferSelect;
 export type ExchangeRate = typeof exchangeRatesCache.$inferSelect;
 export type CostOfLivingItem = typeof costOfLivingCache.$inferSelect;
 export type ApiUsage = typeof apiUsageTracking.$inferSelect;
+export type FeedbackSubmission = typeof feedbackSubmissions.$inferSelect;
+export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type InsertCity = z.infer<typeof insertCitySchema>;
 export type InsertQualityMetrics = z.infer<typeof insertQualityMetricsSchema>;
 export type InsertDetailedMetric = z.infer<typeof insertDetailedMetricsSchema>;

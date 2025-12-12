@@ -7,6 +7,7 @@ import RadarChart from "@/components/RadarChart";
 import CostComparisonTable from "@/components/CostComparisonTable";
 import VisitorComparisonTable from "@/components/VisitorComparisonTable";
 import MigrationComparisonTable from "@/components/MigrationComparisonTable";
+import FeedbackButton from "@/components/FeedbackButton";
 import { useSelectedCities } from "@/context/SelectedCitiesContext";
 import { ArrowLeft, LayoutGrid } from "lucide-react";
 import { DEFAULT_WEIGHTS, CATEGORY_LABELS } from "@shared/schema";
@@ -93,15 +94,18 @@ export default function Compare() {
               </Link>
               <h1 className="text-2xl font-bold">City Comparison</h1>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowRadarView(!showRadarView)}
-              data-testid="button-toggle-view"
-            >
-              <LayoutGrid className="w-4 h-4 mr-2" />
-              {showRadarView ? 'Card View' : 'Radar View'}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowRadarView(!showRadarView)}
+                data-testid="button-toggle-view"
+              >
+                <LayoutGrid className="w-4 h-4 mr-2" />
+                {showRadarView ? 'Card View' : 'Radar View'}
+              </Button>
+              <FeedbackButton />
+            </div>
           </div>
         </div>
       </header>

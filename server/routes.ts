@@ -1,6 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { db } from "./db";
+import { feedbackSubmissions, insertFeedbackSchema } from "@shared/schema";
 import { 
   fetchLiveExchangeRates, 
   convertCurrency, 
@@ -174,6 +176,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("City detail error:", error);
       res.status(500).json({ error: "Failed to fetch city data" });
+    }
+  });
+
+  app.post("/api/feedback", async (req, res) => {
+    try {
+      const validatedData = insertFeedbackSchema.parse(req.body);
+      
+      await db.insert(feedbackSubmissions).values(validatedData);
+      
+      res.json({ success: true, message: "Feedback submitted successfully" });
+    } catch (error) {
+      console.error("Feedback submission error:", error);
+      res.status(400).json({ error: "Failed to submit feedback" });
     }
   });
 
