@@ -20,6 +20,12 @@ export const SUPPORTED_CURRENCIES = [
   { code: "BRL", name: "Brazilian Real", symbol: "R$" },
   { code: "THB", name: "Thai Baht", symbol: "฿" },
   { code: "INR", name: "Indian Rupee", symbol: "₹" },
+  { code: "TWD", name: "Taiwan Dollar", symbol: "NT$" },
+  { code: "VND", name: "Vietnamese Dong", symbol: "₫" },
+  { code: "KRW", name: "Korean Won", symbol: "₩" },
+  { code: "KES", name: "Kenyan Shilling", symbol: "KSh" },
+  { code: "ZAR", name: "South African Rand", symbol: "R" },
+  { code: "COP", name: "Colombian Peso", symbol: "$" },
 ];
 
 interface ExchangeRates {
@@ -106,6 +112,9 @@ export async function fetchLiveExchangeRates(baseCurrency: string = "USD"): Prom
   }
 }
 
+// Currencies that Frankfurter API doesn't support as base currency
+const UNSUPPORTED_BASE_CURRENCIES = ["TWD", "VND", "KRW", "KES", "ZAR", "COP"];
+
 export async function convertCurrency(
   amount: number,
   fromCurrency: string,
@@ -113,11 +122,32 @@ export async function convertCurrency(
 ): Promise<number> {
   if (fromCurrency === toCurrency) return amount;
   
+  // For unsupported base currencies, route through USD
+  if (UNSUPPORTED_BASE_CURRENCIES.includes(fromCurrency)) {
+    const fallbackRates = getStaticFallbackRates("USD");
+    const fromToUsd = 1 / (fallbackRates[fromCurrency] || 1);
+    const amountInUsd = amount * fromToUsd;
+    
+    // If target is USD, we're done
+    if (toCurrency === "USD") {
+      return amountInUsd;
+    }
+    
+    // Convert USD to target currency
+    const usdRates = await fetchLiveExchangeRates("USD");
+    const toRate = usdRates[toCurrency] || fallbackRates[toCurrency] || 1;
+    return amountInUsd * toRate;
+  }
+  
   const rates = await fetchLiveExchangeRates(fromCurrency);
   const rate = rates[toCurrency];
   
   if (!rate) {
-    throw new Error(`Exchange rate not available for ${fromCurrency} to ${toCurrency}`);
+    // Fallback: route through USD
+    const fallbackRates = getStaticFallbackRates("USD");
+    const fromToUsd = 1 / (fallbackRates[fromCurrency] || 1);
+    const usdToTarget = fallbackRates[toCurrency] || 1;
+    return amount * fromToUsd * usdToTarget;
   }
   
   return amount * rate;
@@ -158,6 +188,7 @@ export function getCurrencyStrength(
 }
 
 function getStaticFallbackRates(baseCurrency: string): ExchangeRates {
+  // Rates as of late 2024 (1 USD = X units of currency)
   const usdRates: ExchangeRates = {
     USD: 1,
     EUR: 0.92,
@@ -173,6 +204,13 @@ function getStaticFallbackRates(baseCurrency: string): ExchangeRates {
     BRL: 4.97,
     THB: 35.50,
     INR: 83.12,
+    // Additional currencies for cost of living data
+    TWD: 32.0,      // Taiwan Dollar
+    VND: 24500,     // Vietnamese Dong
+    KRW: 1350,      // Korean Won
+    KES: 153,       // Kenyan Shilling
+    ZAR: 18.5,      // South African Rand
+    COP: 4000,      // Colombian Peso
   };
 
   if (baseCurrency === "USD") {
