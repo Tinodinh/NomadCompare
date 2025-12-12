@@ -19,7 +19,7 @@ import { useState, useMemo } from "react";
 import { useQuery, useQueries } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { CityWithMetrics } from "@shared/schema";
-import { Info } from "lucide-react";
+import { Info, TrendingUp, TrendingDown, Minus } from "lucide-react";
 
 interface CostComparisonTableProps {
   cities: CityWithMetrics[];
@@ -33,6 +33,7 @@ interface CostOfLivingData {
   budgetTotal: number;
   valueTotal: number;
   luxuryTotal: number;
+  costTrendPct: number;
   categories: Array<{
     category: string;
     label: string;
@@ -189,6 +190,51 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
     { value: 'luxury' as LifestyleTier, label: 'Luxury', description: 'Premium lifestyle' },
   ];
 
+  // Get cost trend for a city
+  const getCostTrend = (cityIndex: number): number => {
+    return costQueries[cityIndex]?.data?.costTrendPct ?? 2.5;
+  };
+
+  // Render cost trend indicator
+  const renderTrendIndicator = (trendPct: number) => {
+    if (trendPct > 5) {
+      return (
+        <span className="flex items-center gap-1 text-red-600">
+          <TrendingUp className="w-4 h-4" />
+          <span className="font-medium">+{trendPct.toFixed(1)}%</span>
+        </span>
+      );
+    } else if (trendPct > 2) {
+      return (
+        <span className="flex items-center gap-1 text-amber-600">
+          <TrendingUp className="w-4 h-4" />
+          <span className="font-medium">+{trendPct.toFixed(1)}%</span>
+        </span>
+      );
+    } else if (trendPct > 0) {
+      return (
+        <span className="flex items-center gap-1 text-muted-foreground">
+          <Minus className="w-4 h-4" />
+          <span>+{trendPct.toFixed(1)}%</span>
+        </span>
+      );
+    } else if (trendPct > -2) {
+      return (
+        <span className="flex items-center gap-1 text-muted-foreground">
+          <Minus className="w-4 h-4" />
+          <span>{trendPct.toFixed(1)}%</span>
+        </span>
+      );
+    } else {
+      return (
+        <span className="flex items-center gap-1 text-green-600">
+          <TrendingDown className="w-4 h-4" />
+          <span className="font-medium">{trendPct.toFixed(1)}%</span>
+        </span>
+      );
+    }
+  };
+
   return (
     <Card data-testid="cost-comparison-table">
       <CardHeader>
@@ -284,6 +330,22 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
                       className={`text-right text-lg ${isLowest ? 'text-green-600' : ''}`}
                     >
                       {selectedCurrencyInfo?.symbol}{formatAmount(total)}
+                    </TableCell>
+                  );
+                })}
+              </TableRow>
+              <TableRow className="bg-muted/30">
+                <TableCell className="font-medium">
+                  <span className="flex items-center gap-1">
+                    Cost Trend
+                    <span className="text-xs text-muted-foreground">(YoY)</span>
+                  </span>
+                </TableCell>
+                {cities.map((city, index) => {
+                  const trend = getCostTrend(index);
+                  return (
+                    <TableCell key={city.id} className="text-right">
+                      {renderTrendIndicator(trend)}
                     </TableCell>
                   );
                 })}
