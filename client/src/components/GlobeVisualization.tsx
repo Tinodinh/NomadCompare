@@ -573,6 +573,46 @@ export default function GlobeVisualization({
       className="relative w-full"
       data-testid="globe-container"
     >
+      {/* Selected Cities Bar - Above Globe */}
+      {selectedCities.length > 0 && (
+        <div className="mb-4 p-4 bg-card border rounded-lg" data-testid="selected-cities-bar">
+          <div className="flex items-center justify-between flex-wrap gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-sm font-medium">Compare:</span>
+              {selectedCities.map(city => (
+                <Badge 
+                  key={city.id} 
+                  variant="secondary"
+                  className="gap-1 pl-2"
+                  data-testid={`selected-badge-${city.id}`}
+                >
+                  {city.name}
+                  <button 
+                    onClick={() => onToggleSelect(city)}
+                    className="ml-1 hover:text-destructive"
+                    data-testid={`remove-selected-${city.id}`}
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </Badge>
+              ))}
+              {selectedCities.length < maxSelections && (
+                <span className="text-xs text-muted-foreground">
+                  ({maxSelections - selectedCities.length} more available)
+                </span>
+              )}
+            </div>
+            {selectedCities.length >= 2 && (
+              <Link href="/compare">
+                <Button size="sm" data-testid="button-compare">
+                  Compare {selectedCities.length} Cities
+                </Button>
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Globe */}
       <div 
         className="relative rounded-lg overflow-hidden bg-slate-950"
@@ -755,45 +795,6 @@ export default function GlobeVisualization({
         </div>
       )}
 
-      {/* Selected Cities Bar */}
-      {selectedCities.length > 0 && (
-        <div className="mt-4 p-4 bg-card border rounded-lg" data-testid="selected-cities-bar">
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-medium">Compare:</span>
-              {selectedCities.map(city => (
-                <Badge 
-                  key={city.id} 
-                  variant="secondary"
-                  className="gap-1 pl-2"
-                  data-testid={`selected-badge-${city.id}`}
-                >
-                  {city.name}
-                  <button 
-                    onClick={() => onToggleSelect(city)}
-                    className="ml-1 hover:text-destructive"
-                    data-testid={`remove-selected-${city.id}`}
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </Badge>
-              ))}
-              {selectedCities.length < maxSelections && (
-                <span className="text-xs text-muted-foreground">
-                  ({maxSelections - selectedCities.length} more available)
-                </span>
-              )}
-            </div>
-            {selectedCities.length >= 2 && (
-              <Link href="/compare">
-                <Button size="sm" data-testid="button-compare">
-                  Compare {selectedCities.length} Cities
-                </Button>
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

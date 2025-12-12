@@ -115,7 +115,7 @@ export default function Home() {
           <div className="flex flex-wrap justify-between items-center gap-2">
             <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
               <Globe className="w-6 h-6 text-primary" />
-              City Life Comparison
+              NomadCompare
             </h1>
           </div>
         </div>

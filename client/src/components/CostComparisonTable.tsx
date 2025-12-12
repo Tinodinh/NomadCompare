@@ -43,8 +43,11 @@ interface CostOfLivingData {
   isLiveData: boolean;
 }
 
+type LifestyleTier = 'budget' | 'value' | 'luxury';
+
 export default function CostComparisonTable({ cities }: CostComparisonTableProps) {
   const [selectedCurrency, setSelectedCurrency] = useState("USD");
+  const [lifestyleTier, setLifestyleTier] = useState<LifestyleTier>("value");
 
   // Fetch exchange rates
   const { data: exchangeData } = useQuery<{ base: string; rates: Record<string, number> }>({
@@ -78,46 +81,62 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
   const isLoading = costQueries.some(q => q.isLoading);
   const hasLiveData = costQueries.some(q => q.data?.isLiveData);
 
-  // Build cost data map
+  // Build cost data map with tier-specific costs
   const costDataMap = useMemo(() => {
-    const map: Record<string, Record<string, number>> = {};
+    const map: Record<string, Record<string, { budget: number; value: number; luxury: number }>> = {};
     cities.forEach((city, i) => {
       const data = costQueries[i]?.data;
       if (data?.categories) {
-        const costs: Record<string, number> = {};
+        const costs: Record<string, { budget: number; value: number; luxury: number }> = {};
         data.categories.forEach(cat => {
-          costs[cat.category] = cat.averageCost;
+          // Use tier-specific costs from API if available
+          const avg = cat.averageCost || 0;
+          costs[cat.category] = {
+            budget: (cat as any).budgetCost || avg * 0.7,
+            value: (cat as any).valueCost || avg,
+            luxury: (cat as any).luxuryCost || avg * 1.4,
+          };
         });
         // Map to our display categories
+        const internetData = costs['internet'] || { budget: 60, value: 100, luxury: 150 };
         map[city.id] = {
-          rent: costs['rent'] || 1500,
-          food: costs['food'] || 400,
-          transport: costs['transportation'] || 100,
-          internet: (costs['internet'] || 100) * 0.6,
-          phone: (costs['internet'] || 100) * 0.4,
-          utilities: costs['utilities'] || 150,
-          healthcare: costs['healthcare'] || 200,
+          rent: costs['rent'] || { budget: 1000, value: 1500, luxury: 2500 },
+          food: costs['food'] || { budget: 280, value: 400, luxury: 600 },
+          transport: costs['transportation'] || { budget: 70, value: 100, luxury: 180 },
+          internet: { budget: internetData.budget * 0.6, value: internetData.value * 0.6, luxury: internetData.luxury * 0.6 },
+          phone: { budget: internetData.budget * 0.4, value: internetData.value * 0.4, luxury: internetData.luxury * 0.4 },
+          utilities: costs['utilities'] || { budget: 100, value: 150, luxury: 220 },
+          healthcare: costs['healthcare'] || { budget: 140, value: 200, luxury: 350 },
         };
       } else {
         // Default estimates based on housing score
         const housingScore = city.metrics?.housingScore || 50;
         const baseRent = 3000 - (housingScore * 20); // Higher score = lower rent
         map[city.id] = {
-          rent: baseRent,
-          food: baseRent * 0.15,
-          transport: baseRent * 0.05,
-          internet: 50,
-          phone: 45,
-          utilities: baseRent * 0.06,
-          healthcare: baseRent * 0.1,
+          rent: { budget: baseRent * 0.7, value: baseRent, luxury: baseRent * 1.5 },
+          food: { budget: baseRent * 0.1, value: baseRent * 0.15, luxury: baseRent * 0.22 },
+          transport: { budget: baseRent * 0.03, value: baseRent * 0.05, luxury: baseRent * 0.08 },
+          internet: { budget: 35, value: 50, luxury: 80 },
+          phone: { budget: 30, value: 45, luxury: 70 },
+          utilities: { budget: baseRent * 0.04, value: baseRent * 0.06, luxury: baseRent * 0.09 },
+          healthcare: { budget: baseRent * 0.07, value: baseRent * 0.1, luxury: baseRent * 0.15 },
         };
       }
     });
     return map;
   }, [cities, costQueries]);
 
-  const getCostData = (cityId: string) => {
-    return costDataMap[cityId] || { rent: 2000, food: 500, transport: 100, internet: 50, phone: 45, utilities: 150, healthcare: 400 };
+  const getCostData = (cityId: string): Record<string, number> => {
+    const tierData = costDataMap[cityId];
+    if (!tierData) {
+      return { rent: 2000, food: 500, transport: 100, internet: 50, phone: 45, utilities: 150, healthcare: 400 };
+    }
+    // Return costs for selected tier
+    const result: Record<string, number> = {};
+    for (const [key, tiers] of Object.entries(tierData)) {
+      result[key] = tiers[lifestyleTier];
+    }
+    return result;
   };
 
   const currencies = [
@@ -164,28 +183,59 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
     return Math.min(...cities.map(city => getCostData(city.id)[category]));
   };
 
+  const lifestyleTiers = [
+    { value: 'budget' as LifestyleTier, label: 'Budget', description: 'Lower-cost options' },
+    { value: 'value' as LifestyleTier, label: 'Value', description: 'Mid-range choices' },
+    { value: 'luxury' as LifestyleTier, label: 'Luxury', description: 'Premium lifestyle' },
+  ];
+
   return (
     <Card data-testid="cost-comparison-table">
       <CardHeader>
-        <div className="flex justify-between items-start gap-4">
-          <div className="flex-1">
-            <CardTitle className="text-lg">Monthly Cost of Living Comparison</CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">
-              Compare living expenses across cities
-            </p>
+        <div className="flex flex-col gap-4">
+          <div className="flex justify-between items-start gap-4">
+            <div className="flex-1">
+              <CardTitle className="text-lg">Monthly Cost of Living Comparison</CardTitle>
+              <p className="text-sm text-muted-foreground mt-1">
+                Compare living expenses across cities
+              </p>
+            </div>
+            <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
+              <SelectTrigger className="w-32" data-testid="select-currency-comparison">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {currencies.map((currency) => (
+                  <SelectItem key={currency.code} value={currency.code}>
+                    {currency.code} {currency.symbol}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-          <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
-            <SelectTrigger className="w-32" data-testid="select-currency-comparison">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {currencies.map((currency) => (
-                <SelectItem key={currency.code} value={currency.code}>
-                  {currency.code} {currency.symbol}
-                </SelectItem>
+          
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-sm font-medium">Lifestyle:</span>
+            <div className="flex gap-1">
+              {lifestyleTiers.map((tier) => (
+                <button
+                  key={tier.value}
+                  onClick={() => setLifestyleTier(tier.value)}
+                  className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
+                    lifestyleTier === tier.value
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted hover-elevate'
+                  }`}
+                  data-testid={`tier-${tier.value}`}
+                >
+                  {tier.label}
+                </button>
               ))}
-            </SelectContent>
-          </Select>
+            </div>
+            <span className="text-xs text-muted-foreground ml-2">
+              {lifestyleTiers.find(t => t.value === lifestyleTier)?.description}
+            </span>
+          </div>
         </div>
       </CardHeader>
       <CardContent>
