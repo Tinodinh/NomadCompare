@@ -327,16 +327,13 @@ export default function GlobeVisualization({
         const isMatching = matchingCityIds.has(city.id);
         const isSelected = selectedCityIds.has(city.id);
         
-        // Highlight matching/selected cities with brighter colors and larger size
+        // Highlight selected cities with brighter colors and larger size
         let color = getGrowthColor(growthPct);
         let size = getTierSize(tier);
         
         if (isSelected) {
           color = "#3b82f6"; // blue-500 for selected
           size = Math.max(size * 1.5, 1.0);
-        } else if (isMatching) {
-          color = "#f59e0b"; // amber-500 for search matches
-          size = Math.max(size * 1.3, 0.8);
         }
         
         return {
@@ -659,10 +656,6 @@ export default function GlobeVisualization({
               <div className="w-3 h-3 rounded-full bg-blue-500"></div>
               <span>Selected</span>
             </div>
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-3 rounded-full bg-amber-500"></div>
-              <span>Search Match</span>
-            </div>
           </div>
           <div className="text-xs font-medium mb-1">Growth Rate</div>
           <div className="flex gap-2 items-center text-xs">
@@ -681,23 +674,18 @@ export default function GlobeVisualization({
           </div>
         </div>
 
-        {/* City count and search info */}
+        {/* City count */}
         <div className="absolute top-4 left-4 px-3 py-2 bg-background/90 backdrop-blur-sm rounded-lg border shadow-lg">
           <div className="text-sm font-medium" data-testid="globe-city-count">
             {cities.length} cities worldwide
           </div>
-          {normalizedQuery && matchingCityIds.size > 0 && (
-            <div className="text-xs text-amber-600 mt-1">
-              {matchingCityIds.size} match{matchingCityIds.size !== 1 ? 'es' : ''} for "{searchQuery}"
-            </div>
-          )}
         </div>
 
         {/* Search results panel */}
         {normalizedQuery && matchingCityIds.size > 0 && (
           <div className="absolute top-4 right-4 w-64 max-h-64 overflow-y-auto bg-background/95 backdrop-blur-sm rounded-lg border shadow-lg" data-testid="search-results-panel">
             <div className="p-2 border-b sticky top-0 bg-background/95">
-              <div className="text-xs font-medium text-amber-600">Search Results</div>
+              <div className="text-xs font-medium text-muted-foreground">Search Results</div>
             </div>
             <div className="p-1">
               {cityPoints
