@@ -85,13 +85,39 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
     };
   };
 
+  // Calculate estimated Welcome Score based on city metrics when no visa data exists
+  const calculateEstimatedWelcomeScore = (city: CityWithMetrics): number => {
+    const safetyScore = city.metrics?.safetyScore || 50;
+    const economicScore = city.metrics?.economicScore || 50;
+    const cultureScore = city.metrics?.cultureScore || 50;
+    const governanceScore = city.metrics?.governanceScore || 50;
+    const healthScore = city.metrics?.healthScore || 50;
+    
+    // Weight factors for welcome score estimation
+    // Safety and governance are important for immigration ease
+    // Culture indicates openness to foreigners
+    // Economic strength correlates with visa infrastructure
+    const estimatedScore = Math.round(
+      (safetyScore * 0.25) +
+      (governanceScore * 0.25) +
+      (cultureScore * 0.20) +
+      (economicScore * 0.15) +
+      (healthScore * 0.15)
+    );
+    
+    return Math.min(100, Math.max(0, estimatedScore));
+  };
+
   const enrichedCities = cities.map((city, i) => {
     const visitorData = getVisitorData(city);
     const visaData = visaQueries[i]?.data;
+    const estimatedWelcomeScore = calculateEstimatedWelcomeScore(city);
+    
     return {
       ...city,
       visitorData,
       visaData,
+      estimatedWelcomeScore,
       ratio: visitorData.annual / (city.population || 1000000),
     };
   });
@@ -100,8 +126,12 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
     a.visitorData.digitalNomads > b.visitorData.digitalNomads ? a : b
   );
 
+  const getWelcomeScore = (city: typeof enrichedCities[0]) => {
+    return city.visaData?.welcomeScore ?? city.estimatedWelcomeScore;
+  };
+
   const highestWelcomeScore = enrichedCities.reduce((a, b) => 
-    (a.visaData?.welcomeScore || 0) > (b.visaData?.welcomeScore || 0) ? a : b
+    getWelcomeScore(a) > getWelcomeScore(b) ? a : b
   );
 
   const formatNumber = (num: number): string => {
@@ -133,7 +163,8 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
             <TableBody>
               {enrichedCities.map((city) => {
                 const hasVisaData = !!city.visaData;
-                const welcomeScore = city.visaData?.welcomeScore || 0;
+                const welcomeScore = getWelcomeScore(city);
+                const isEstimated = !city.visaData?.welcomeScore;
                 
                 // Get available visa types
                 const visaTypes = city.visaData?.visaTypes || {};
@@ -163,16 +194,14 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
                       )}
                     </TableCell>
                     <TableCell className="text-center">
-                      {hasVisaData ? (
-                        <div className="flex flex-col items-center">
-                          <span className={`text-lg font-bold ${welcomeScore >= 70 ? 'text-green-600' : welcomeScore >= 50 ? 'text-yellow-600' : 'text-red-600'}`}>
-                            {welcomeScore}
-                          </span>
-                          <span className="text-xs text-muted-foreground">/100</span>
-                        </div>
-                      ) : (
-                        <span className="text-muted-foreground text-sm">N/A</span>
-                      )}
+                      <div className="flex flex-col items-center">
+                        <span className={`text-lg font-bold ${welcomeScore >= 70 ? 'text-green-600' : welcomeScore >= 50 ? 'text-yellow-600' : 'text-red-600'}`}>
+                          {welcomeScore}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          /100{isEstimated && ' *'}
+                        </span>
+                      </div>
                     </TableCell>
                     <TableCell>
                       {hasVisaData && availableVisaTypes.length > 0 ? (
@@ -218,7 +247,7 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
 
         <div className="mt-4 p-3 bg-muted/50 rounded-lg space-y-2">
           <p className="text-xs text-muted-foreground">
-            <strong>Welcome Score:</strong> 0-100 rating based on tourist access, visa options, and immigration pathways.
+            <strong>Welcome Score:</strong> 0-100 rating based on tourist access, visa options, and immigration pathways. Scores marked with * are estimated from city metrics.
           </p>
           <p className="text-xs text-muted-foreground">
             <strong>Visa Types:</strong> Retiree, Investor, Skilled Worker, Digital Nomad, Entrepreneur, and other long-term visa options.
@@ -226,9 +255,6 @@ export default function VisitorComparisonTable({ cities }: VisitorComparisonTabl
           <p className="text-xs text-muted-foreground">
             <strong>Tourism Ratio:</strong> Estimated annual visitors per resident. Higher ratios indicate tourism-focused destinations.
           </p>
-          <Badge variant="outline" className="text-xs mt-2">
-            Visa data for select countries only
-          </Badge>
         </div>
       </CardContent>
     </Card>
