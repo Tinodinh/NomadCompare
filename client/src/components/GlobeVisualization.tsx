@@ -612,8 +612,8 @@ export default function GlobeVisualization({
 
       {/* Globe */}
       <div 
-        className="relative rounded-lg overflow-hidden bg-slate-950"
-        style={{ height: dimensions.height }}
+        className="relative rounded-lg overflow-hidden bg-slate-950 mx-auto"
+        style={{ height: dimensions.height, maxWidth: dimensions.width }}
         onMouseDown={handleInteractionStart}
         onMouseUp={handleInteractionEnd}
         onTouchStart={handleInteractionStart}
