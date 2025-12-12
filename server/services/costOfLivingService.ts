@@ -771,6 +771,617 @@ function getStaticCostData(cityName: string, country: string): any {
         },
       ],
     },
+    // Southeast Asia
+    "Bangkok": {
+      currency: "THB",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 18000, minPrice: 12000, maxPrice: 30000 },
+            { name: "1BR Outside Center", averagePrice: 9000, minPrice: 6000, maxPrice: 14000 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 6000, minPrice: 4000, maxPrice: 9000 },
+            { name: "Street Food Meal", averagePrice: 60, minPrice: 40, maxPrice: 100 },
+            { name: "Coffee", averagePrice: 80, minPrice: 50, maxPrice: 150 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "BTS/MRT Monthly", averagePrice: 1500, minPrice: 1000, maxPrice: 2200 },
+            { name: "Grab (5km)", averagePrice: 100, minPrice: 70, maxPrice: 150 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water", averagePrice: 2500, minPrice: 1500, maxPrice: 4000 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (100 Mbps)", averagePrice: 600, minPrice: 400, maxPrice: 900 },
+            { name: "Mobile Plan", averagePrice: 500, minPrice: 300, maxPrice: 800 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit", averagePrice: 800, minPrice: 500, maxPrice: 1500 },
+            { name: "Health Insurance (Monthly)", averagePrice: 3000, minPrice: 1500, maxPrice: 6000 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 2000, minPrice: 1000, maxPrice: 4000 },
+            { name: "Movie Ticket", averagePrice: 220, minPrice: 160, maxPrice: 300 },
+          ],
+        },
+      ],
+    },
+    "Da Nang": {
+      currency: "VND",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 8000000, minPrice: 5000000, maxPrice: 12000000 },
+            { name: "1BR Outside Center", averagePrice: 4500000, minPrice: 3000000, maxPrice: 7000000 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 3000000, minPrice: 2000000, maxPrice: 4500000 },
+            { name: "Local Restaurant", averagePrice: 50000, minPrice: 30000, maxPrice: 80000 },
+            { name: "Coffee", averagePrice: 35000, minPrice: 20000, maxPrice: 60000 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Motorbike Rental", averagePrice: 1500000, minPrice: 1000000, maxPrice: 2500000 },
+            { name: "Grab (5km)", averagePrice: 40000, minPrice: 25000, maxPrice: 60000 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water", averagePrice: 1200000, minPrice: 800000, maxPrice: 2000000 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (100 Mbps)", averagePrice: 250000, minPrice: 180000, maxPrice: 350000 },
+            { name: "Mobile Plan", averagePrice: 150000, minPrice: 100000, maxPrice: 250000 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit", averagePrice: 300000, minPrice: 150000, maxPrice: 500000 },
+            { name: "Health Insurance (Monthly)", averagePrice: 2000000, minPrice: 1000000, maxPrice: 4000000 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 800000, minPrice: 400000, maxPrice: 1500000 },
+            { name: "Movie Ticket", averagePrice: 90000, minPrice: 60000, maxPrice: 120000 },
+          ],
+        },
+      ],
+    },
+    // Taiwan
+    "Taipei": {
+      currency: "TWD",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 28000, minPrice: 20000, maxPrice: 40000 },
+            { name: "1BR Outside Center", averagePrice: 16000, minPrice: 12000, maxPrice: 22000 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 8000, minPrice: 6000, maxPrice: 12000 },
+            { name: "Local Restaurant", averagePrice: 150, minPrice: 80, maxPrice: 250 },
+            { name: "Coffee", averagePrice: 120, minPrice: 80, maxPrice: 180 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "MRT Monthly Pass", averagePrice: 1500, minPrice: 1200, maxPrice: 2000 },
+            { name: "Taxi (5km)", averagePrice: 200, minPrice: 150, maxPrice: 280 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Gas/Water", averagePrice: 2500, minPrice: 1500, maxPrice: 4000 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (100 Mbps)", averagePrice: 700, minPrice: 500, maxPrice: 1000 },
+            { name: "Mobile Plan", averagePrice: 500, minPrice: 300, maxPrice: 800 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit (NHI)", averagePrice: 500, minPrice: 300, maxPrice: 800 },
+            { name: "NHI Premium (Monthly)", averagePrice: 1500, minPrice: 1000, maxPrice: 2500 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 1800, minPrice: 1000, maxPrice: 3000 },
+            { name: "Movie Ticket", averagePrice: 300, minPrice: 250, maxPrice: 400 },
+          ],
+        },
+      ],
+    },
+    // South Korea
+    "Busan": {
+      currency: "KRW",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 600000, minPrice: 450000, maxPrice: 850000 },
+            { name: "1BR Outside Center", averagePrice: 400000, minPrice: 300000, maxPrice: 550000 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 300000, minPrice: 200000, maxPrice: 450000 },
+            { name: "Local Restaurant", averagePrice: 9000, minPrice: 6000, maxPrice: 15000 },
+            { name: "Coffee", averagePrice: 5000, minPrice: 3500, maxPrice: 7000 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Metro Monthly Pass", averagePrice: 55000, minPrice: 45000, maxPrice: 70000 },
+            { name: "Taxi (5km)", averagePrice: 8000, minPrice: 5000, maxPrice: 12000 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Gas/Water", averagePrice: 150000, minPrice: 100000, maxPrice: 220000 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (100 Mbps)", averagePrice: 30000, minPrice: 20000, maxPrice: 45000 },
+            { name: "Mobile Plan", averagePrice: 50000, minPrice: 30000, maxPrice: 80000 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit", averagePrice: 30000, minPrice: 15000, maxPrice: 50000 },
+            { name: "NHIS Premium (Monthly)", averagePrice: 120000, minPrice: 80000, maxPrice: 200000 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 80000, minPrice: 50000, maxPrice: 150000 },
+            { name: "Movie Ticket", averagePrice: 12000, minPrice: 9000, maxPrice: 15000 },
+          ],
+        },
+      ],
+    },
+    "Seoul": {
+      currency: "KRW",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 1200000, minPrice: 900000, maxPrice: 1800000 },
+            { name: "1BR Outside Center", averagePrice: 700000, minPrice: 500000, maxPrice: 950000 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 350000, minPrice: 250000, maxPrice: 500000 },
+            { name: "Local Restaurant", averagePrice: 10000, minPrice: 7000, maxPrice: 18000 },
+            { name: "Coffee", averagePrice: 5500, minPrice: 4000, maxPrice: 8000 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Metro Monthly Pass", averagePrice: 65000, minPrice: 55000, maxPrice: 80000 },
+            { name: "Taxi (5km)", averagePrice: 9000, minPrice: 6000, maxPrice: 14000 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Gas/Water", averagePrice: 180000, minPrice: 120000, maxPrice: 260000 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (100 Mbps)", averagePrice: 35000, minPrice: 25000, maxPrice: 50000 },
+            { name: "Mobile Plan", averagePrice: 55000, minPrice: 35000, maxPrice: 90000 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit", averagePrice: 35000, minPrice: 20000, maxPrice: 60000 },
+            { name: "NHIS Premium (Monthly)", averagePrice: 150000, minPrice: 100000, maxPrice: 250000 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 100000, minPrice: 60000, maxPrice: 180000 },
+            { name: "Movie Ticket", averagePrice: 14000, minPrice: 10000, maxPrice: 18000 },
+          ],
+        },
+      ],
+    },
+    // Africa
+    "Nairobi": {
+      currency: "KES",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 55000, minPrice: 35000, maxPrice: 85000 },
+            { name: "1BR Outside Center", averagePrice: 30000, minPrice: 20000, maxPrice: 45000 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 15000, minPrice: 10000, maxPrice: 25000 },
+            { name: "Local Restaurant", averagePrice: 500, minPrice: 300, maxPrice: 800 },
+            { name: "Coffee", averagePrice: 250, minPrice: 150, maxPrice: 400 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Matatu Monthly", averagePrice: 4000, minPrice: 2500, maxPrice: 6000 },
+            { name: "Uber (5km)", averagePrice: 400, minPrice: 250, maxPrice: 600 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water", averagePrice: 8000, minPrice: 5000, maxPrice: 12000 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (50 Mbps)", averagePrice: 4500, minPrice: 3000, maxPrice: 7000 },
+            { name: "Mobile Data", averagePrice: 2000, minPrice: 1000, maxPrice: 4000 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit", averagePrice: 3000, minPrice: 1500, maxPrice: 5000 },
+            { name: "Health Insurance (Monthly)", averagePrice: 8000, minPrice: 4000, maxPrice: 15000 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 5000, minPrice: 2500, maxPrice: 10000 },
+            { name: "Movie Ticket", averagePrice: 800, minPrice: 500, maxPrice: 1200 },
+          ],
+        },
+      ],
+    },
+    "Cape Town": {
+      currency: "ZAR",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 14000, minPrice: 10000, maxPrice: 20000 },
+            { name: "1BR Outside Center", averagePrice: 8000, minPrice: 5500, maxPrice: 12000 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 3500, minPrice: 2500, maxPrice: 5000 },
+            { name: "Restaurant Meal", averagePrice: 180, minPrice: 100, maxPrice: 300 },
+            { name: "Coffee", averagePrice: 40, minPrice: 30, maxPrice: 60 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "MyCiti Monthly", averagePrice: 800, minPrice: 500, maxPrice: 1200 },
+            { name: "Uber (5km)", averagePrice: 80, minPrice: 50, maxPrice: 120 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Water", averagePrice: 1800, minPrice: 1200, maxPrice: 2800 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Fibre (100 Mbps)", averagePrice: 1000, minPrice: 700, maxPrice: 1500 },
+            { name: "Mobile Data", averagePrice: 500, minPrice: 300, maxPrice: 800 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit", averagePrice: 800, minPrice: 500, maxPrice: 1200 },
+            { name: "Medical Aid (Monthly)", averagePrice: 2500, minPrice: 1500, maxPrice: 5000 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 700, minPrice: 400, maxPrice: 1200 },
+            { name: "Movie Ticket", averagePrice: 120, minPrice: 80, maxPrice: 160 },
+          ],
+        },
+      ],
+    },
+    // Europe
+    "Lisbon": {
+      currency: "EUR",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 1200, minPrice: 900, maxPrice: 1600 },
+            { name: "1BR Outside Center", averagePrice: 750, minPrice: 550, maxPrice: 1000 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 280, minPrice: 200, maxPrice: 400 },
+            { name: "Restaurant Meal", averagePrice: 12, minPrice: 8, maxPrice: 18 },
+            { name: "Coffee", averagePrice: 1.50, minPrice: 1, maxPrice: 2.50 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Metro Monthly Pass", averagePrice: 45, minPrice: 40, maxPrice: 55 },
+            { name: "Taxi (5km)", averagePrice: 10, minPrice: 7, maxPrice: 15 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Gas/Water", averagePrice: 120, minPrice: 80, maxPrice: 180 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (100 Mbps)", averagePrice: 35, minPrice: 25, maxPrice: 50 },
+            { name: "Mobile Plan", averagePrice: 20, minPrice: 12, maxPrice: 35 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit", averagePrice: 50, minPrice: 30, maxPrice: 80 },
+            { name: "Private Insurance (Monthly)", averagePrice: 80, minPrice: 40, maxPrice: 150 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 40, minPrice: 25, maxPrice: 70 },
+            { name: "Movie Ticket", averagePrice: 8, minPrice: 6, maxPrice: 12 },
+          ],
+        },
+      ],
+    },
+    "Berlin": {
+      currency: "EUR",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 1400, minPrice: 1100, maxPrice: 1900 },
+            { name: "1BR Outside Center", averagePrice: 900, minPrice: 700, maxPrice: 1200 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 300, minPrice: 220, maxPrice: 420 },
+            { name: "Restaurant Meal", averagePrice: 14, minPrice: 10, maxPrice: 22 },
+            { name: "Coffee", averagePrice: 3.50, minPrice: 2.50, maxPrice: 5 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "BVG Monthly Pass", averagePrice: 86, minPrice: 86, maxPrice: 86 },
+            { name: "Taxi (5km)", averagePrice: 15, minPrice: 12, maxPrice: 20 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Gas/Water", averagePrice: 200, minPrice: 150, maxPrice: 280 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (100 Mbps)", averagePrice: 35, minPrice: 25, maxPrice: 50 },
+            { name: "Mobile Plan", averagePrice: 25, minPrice: 15, maxPrice: 40 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit", averagePrice: 30, minPrice: 0, maxPrice: 80 },
+            { name: "Public Insurance (Monthly)", averagePrice: 200, minPrice: 150, maxPrice: 350 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 35, minPrice: 20, maxPrice: 60 },
+            { name: "Movie Ticket", averagePrice: 12, minPrice: 9, maxPrice: 16 },
+          ],
+        },
+      ],
+    },
+    // Latin America  
+    "Mexico City": {
+      currency: "MXN",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 18000, minPrice: 12000, maxPrice: 28000 },
+            { name: "1BR Outside Center", averagePrice: 10000, minPrice: 7000, maxPrice: 15000 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 4500, minPrice: 3000, maxPrice: 7000 },
+            { name: "Taqueria Meal", averagePrice: 80, minPrice: 50, maxPrice: 150 },
+            { name: "Coffee", averagePrice: 60, minPrice: 40, maxPrice: 100 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Metro (50 rides)", averagePrice: 250, minPrice: 250, maxPrice: 250 },
+            { name: "Uber (5km)", averagePrice: 80, minPrice: 50, maxPrice: 120 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Gas/Water", averagePrice: 1500, minPrice: 1000, maxPrice: 2500 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (100 Mbps)", averagePrice: 550, minPrice: 400, maxPrice: 800 },
+            { name: "Mobile Plan", averagePrice: 400, minPrice: 250, maxPrice: 600 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit", averagePrice: 800, minPrice: 400, maxPrice: 1500 },
+            { name: "Private Insurance (Monthly)", averagePrice: 2500, minPrice: 1200, maxPrice: 5000 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 800, minPrice: 400, maxPrice: 1500 },
+            { name: "Movie Ticket", averagePrice: 90, minPrice: 60, maxPrice: 140 },
+          ],
+        },
+      ],
+    },
+    "Medellin": {
+      currency: "COP",
+      source: "Static Estimates (2024)",
+      categories: [
+        {
+          key: "rent",
+          items: [
+            { name: "1BR City Center", averagePrice: 2200000, minPrice: 1500000, maxPrice: 3500000 },
+            { name: "1BR Outside Center", averagePrice: 1200000, minPrice: 800000, maxPrice: 1800000 },
+          ],
+        },
+        {
+          key: "food",
+          items: [
+            { name: "Groceries (Monthly)", averagePrice: 600000, minPrice: 400000, maxPrice: 900000 },
+            { name: "Local Restaurant", averagePrice: 18000, minPrice: 12000, maxPrice: 30000 },
+            { name: "Coffee", averagePrice: 6000, minPrice: 4000, maxPrice: 10000 },
+          ],
+        },
+        {
+          key: "transportation",
+          items: [
+            { name: "Metro Monthly", averagePrice: 120000, minPrice: 100000, maxPrice: 150000 },
+            { name: "Uber (5km)", averagePrice: 12000, minPrice: 8000, maxPrice: 18000 },
+          ],
+        },
+        {
+          key: "utilities",
+          items: [
+            { name: "Electric/Gas/Water", averagePrice: 250000, minPrice: 150000, maxPrice: 400000 },
+          ],
+        },
+        {
+          key: "internet",
+          items: [
+            { name: "Internet (100 Mbps)", averagePrice: 90000, minPrice: 60000, maxPrice: 130000 },
+            { name: "Mobile Plan", averagePrice: 50000, minPrice: 30000, maxPrice: 80000 },
+          ],
+        },
+        {
+          key: "healthcare",
+          items: [
+            { name: "Doctor Visit", averagePrice: 100000, minPrice: 50000, maxPrice: 180000 },
+            { name: "Private Insurance (Monthly)", averagePrice: 300000, minPrice: 150000, maxPrice: 600000 },
+          ],
+        },
+        {
+          key: "entertainment",
+          items: [
+            { name: "Gym Membership", averagePrice: 120000, minPrice: 70000, maxPrice: 200000 },
+            { name: "Movie Ticket", averagePrice: 18000, minPrice: 12000, maxPrice: 25000 },
+          ],
+        },
+      ],
+    },
   };
 
   const defaultData = {
