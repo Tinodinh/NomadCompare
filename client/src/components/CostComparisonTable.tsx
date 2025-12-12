@@ -227,7 +227,7 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
   };
 
   // Render confidence badge with tooltip
-  const renderConfidenceBadge = (cityIndex: number) => {
+  const renderConfidenceBadge = (cityIndex: number, cityId: string) => {
     const info = getConfidenceInfo(cityIndex);
     
     const badgeClasses: Record<ConfidenceLevel, string> = {
@@ -250,6 +250,7 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
       <span 
         className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${badgeClasses[info.confidence]}`}
         title={info.tooltip}
+        data-testid={`badge-confidence-${cityId}`}
       >
         <Icon className="w-3 h-3" />
         <span>{info.label}</span>
@@ -356,7 +357,7 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
                   <TableHead key={city.id} className="text-right">
                     <div className="flex flex-col items-end gap-1">
                       <span>{city.name}</span>
-                      {renderConfidenceBadge(index)}
+                      {renderConfidenceBadge(index, city.id)}
                     </div>
                   </TableHead>
                 ))}

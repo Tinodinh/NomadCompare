@@ -3671,7 +3671,21 @@ function getStaticCostData(cityName: string, country: string): any {
     ],
   };
 
-  return cityData[cityName] || defaultData;
+  // Normalize city names for lookup - handle common variations
+  const nameNormalization: Record<string, string> = {
+    "New York City": "New York",
+    "NYC": "New York",
+    "Ho Chi Minh": "Ho Chi Minh City",
+    "HCMC": "Ho Chi Minh City",
+    "Saigon": "Ho Chi Minh City",
+    "Chiang Mai": "Chiang Mai",
+    "Beijing": "Beijing",
+    "SF": "San Francisco",
+    "LA": "Los Angeles",
+  };
+  
+  const normalizedName = nameNormalization[cityName] || cityName;
+  return cityData[normalizedName] || defaultData;
 }
 
 export async function getApiUsageStats(): Promise<{

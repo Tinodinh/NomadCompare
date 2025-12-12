@@ -125,6 +125,16 @@ Preferred communication style: Simple, everyday language.
 - **VisitorComparisonTable**: Fetches visa data from /api/visa, shows welcome scores and digital nomad visa availability
 - All tables use data source indicators (Modeled Estimates badge, Live Data indicator)
 
+### Data Quality System (Cost of Living)
+- **Three-tier confidence scoring**:
+  - High (95): Curated Numbeo research data for 55+ major cities - shown as "Verified" badge (green)
+  - Medium (70): Validated API data or regional estimates - shown as "Good" badge (blue)
+  - Low (45): Unvalidated regional estimates for unknown cities - shown as "Regional" badge (yellow)
+- **Regional estimate fallback**: Uses economic tier multipliers (tier1_advanced, tier2_developing, tier3_low_income, tier4_very_low)
+- **City name normalization**: Maps variants like "New York City" → "New York" for accurate data lookup
+- **Confidence badges**: Each city column in CostComparisonTable shows data quality badge with data-testid="badge-confidence-{cityId}"
+- **Data legend**: Shows explanation of badge meanings (Verified = Numbeo research, Good = Validated API, Regional = Baseline estimate)
+
 ### UI Dependencies
 - **Radix UI**: Accessible component primitives (dialog, dropdown, tabs, etc.)
 - **Lucide React**: Icon library
