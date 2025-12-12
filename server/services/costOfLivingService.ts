@@ -2,6 +2,13 @@ import { db } from "../db";
 import { costOfLivingCache, apiUsageTracking } from "@shared/schema";
 import { eq, and, gt } from "drizzle-orm";
 import { convertCurrency } from "./currencyService";
+import { 
+  validateAgainstBaseline, 
+  getConfidenceInfo, 
+  generateRegionalEstimate,
+  type ConfidenceLevel,
+  type DataQualityInfo
+} from "./dataQuality";
 
 const CACHE_TTL_HOURS = 48;
 const MONTHLY_API_BUDGET = 10;
@@ -44,6 +51,10 @@ export interface CostOfLivingData {
   source: string;
   lastUpdated: Date;
   isLiveData: boolean;
+  confidence: ConfidenceLevel;
+  confidenceScore: number;
+  confidenceMethod: 'curated' | 'validated_api' | 'regional_estimate' | 'default';
+  confidenceNote?: string;
 }
 
 const COST_CATEGORIES = [
@@ -116,17 +127,34 @@ export async function getCostOfLiving(
     try {
       const liveData = await fetchFromExternalApi(cityName, country);
       if (liveData) {
-        await cacheCostData(liveData, cityName, country);
-        await incrementApiUsage();
-        return formatCostData(liveData, cityName, country, targetCurrency, true);
+        // Validate API data against regional baseline before accepting
+        const formattedForValidation = await formatCostDataForValidation(liveData, targetCurrency);
+        const validationResult = validateAgainstBaseline(formattedForValidation, cityName, country);
+        
+        if (validationResult.isValid) {
+          // API data passes validation - cache and use it
+          await cacheCostData(liveData, cityName, country);
+          await incrementApiUsage();
+          return formatCostDataWithValidation(liveData, cityName, country, targetCurrency, true, validationResult);
+        } else {
+          // API data rejected - log and fall back to regional estimate
+          console.log(`API data rejected for ${cityName}: ${validationResult.validationNotes}`);
+        }
       }
     } catch (error) {
       console.error("Error fetching live cost data:", error);
     }
   }
 
+  // Try static data first
   const staticData = getStaticCostData(cityName, country);
-  return formatCostData(staticData, cityName, country, targetCurrency, false);
+  if (staticData.source !== "Default Estimates") {
+    return formatCostData(staticData, cityName, country, targetCurrency, false);
+  }
+  
+  // Fall back to regional estimate for unknown cities
+  const regionalEstimate = generateRegionalEstimate(cityName, country);
+  return formatCostDataWithQuality(regionalEstimate, cityName, country, targetCurrency);
 }
 
 async function checkApiQuota(): Promise<boolean> {
@@ -584,6 +612,10 @@ async function formatCachedData(
     });
   }
 
+  // Determine confidence based on source
+  const cachedSource = cachedData[0]?.source || "Cached Data";
+  const qualityInfo = getConfidenceInfo(cachedSource);
+  
   return {
     cityName,
     country,
@@ -594,9 +626,13 @@ async function formatCachedData(
     valueTotal,
     luxuryTotal,
     costTrendPct: getCostTrend(cityName, country),
-    source: cachedData[0]?.source || "Cached Data",
+    source: cachedSource,
     lastUpdated: cachedData[0]?.fetchedAt || new Date(),
     isLiveData,
+    confidence: qualityInfo.confidence,
+    confidenceScore: qualityInfo.confidenceScore,
+    confidenceMethod: qualityInfo.method,
+    confidenceNote: qualityInfo.validationNotes,
   };
 }
 
@@ -665,6 +701,9 @@ async function formatCostData(
     });
   }
 
+  // Determine confidence based on source
+  const qualityInfo = getConfidenceInfo(data.source);
+  
   return {
     cityName,
     country,
@@ -678,6 +717,218 @@ async function formatCostData(
     source: data.source,
     lastUpdated: new Date(),
     isLiveData,
+    confidence: qualityInfo.confidence,
+    confidenceScore: qualityInfo.confidenceScore,
+    confidenceMethod: qualityInfo.method,
+    confidenceNote: qualityInfo.validationNotes,
+  };
+}
+
+// Format data for validation against baseline
+async function formatCostDataForValidation(
+  data: any,
+  targetCurrency: string
+): Promise<{ totalMonthlyCost: number; categories: Array<{ category: string; averageCost: number }> }> {
+  let totalMonthlyCost = 0;
+  const categoryCosts: Array<{ category: string; averageCost: number }> = [];
+  const baseCurrency = data.currency || "USD";
+  
+  for (const cat of data.categories) {
+    let categoryTotal = 0;
+    for (const item of cat.items) {
+      let avgPrice = item.averagePrice;
+      if (baseCurrency !== targetCurrency) {
+        avgPrice = await convertCurrency(avgPrice, baseCurrency, targetCurrency);
+      }
+      categoryTotal += avgPrice;
+    }
+    totalMonthlyCost += categoryTotal;
+    categoryCosts.push({ category: cat.key, averageCost: categoryTotal });
+  }
+  
+  return { totalMonthlyCost, categories: categoryCosts };
+}
+
+// Format cost data with validation result for confidence scoring
+async function formatCostDataWithValidation(
+  data: any,
+  cityName: string,
+  country: string,
+  targetCurrency: string,
+  isLiveData: boolean,
+  validationResult: { isValid: boolean; deviationPct: number; validationNotes: string }
+): Promise<CostOfLivingData> {
+  const categories: CostCategory[] = [];
+  let totalMonthlyCost = 0;
+  let budgetTotal = 0;
+  let valueTotal = 0;
+  let luxuryTotal = 0;
+  const baseCurrency = data.currency || "USD";
+
+  for (const cat of data.categories) {
+    const items: CostItem[] = [];
+    let categoryTotal = 0;
+    let categoryBudget = 0;
+    let categoryValue = 0;
+    let categoryLuxury = 0;
+    
+    for (const item of cat.items) {
+      let avgPrice = item.averagePrice;
+      let minPrice = item.minPrice;
+      let maxPrice = item.maxPrice;
+      
+      if (baseCurrency !== targetCurrency) {
+        avgPrice = await convertCurrency(avgPrice, baseCurrency, targetCurrency);
+        if (minPrice) minPrice = await convertCurrency(minPrice, baseCurrency, targetCurrency);
+        if (maxPrice) maxPrice = await convertCurrency(maxPrice, baseCurrency, targetCurrency);
+      }
+      
+      const tiers = calculateTierPrices(minPrice, maxPrice, avgPrice);
+      
+      items.push({
+        name: item.name,
+        averagePrice: avgPrice,
+        minPrice,
+        maxPrice,
+        budgetPrice: tiers.budget,
+        valuePrice: tiers.value,
+        luxuryPrice: tiers.luxury,
+      });
+      categoryTotal += avgPrice;
+      categoryBudget += tiers.budget;
+      categoryValue += tiers.value;
+      categoryLuxury += tiers.luxury;
+    }
+    
+    totalMonthlyCost += categoryTotal;
+    budgetTotal += categoryBudget;
+    valueTotal += categoryValue;
+    luxuryTotal += categoryLuxury;
+    
+    categories.push({
+      category: cat.key,
+      label: cat.label,
+      items,
+      averageCost: categoryTotal,
+      budgetCost: categoryBudget,
+      valueCost: categoryValue,
+      luxuryCost: categoryLuxury,
+    });
+  }
+
+  // Get confidence based on validation result
+  const qualityInfo = getConfidenceInfo(data.source, validationResult);
+  
+  return {
+    cityName,
+    country,
+    currency: targetCurrency,
+    categories,
+    totalMonthlyCost,
+    budgetTotal,
+    valueTotal,
+    luxuryTotal,
+    costTrendPct: data.costTrendPct ?? getCostTrend(cityName, country),
+    source: data.source,
+    lastUpdated: new Date(),
+    isLiveData,
+    confidence: qualityInfo.confidence,
+    confidenceScore: qualityInfo.confidenceScore,
+    confidenceMethod: qualityInfo.method,
+    confidenceNote: qualityInfo.validationNotes,
+  };
+}
+
+// Format regional estimate data with quality info
+async function formatCostDataWithQuality(
+  data: {
+    currency: string;
+    source: string;
+    categories: Array<{
+      key: string;
+      items: Array<{ name: string; averagePrice: number; minPrice: number; maxPrice: number }>;
+    }>;
+    qualityInfo: { confidence: any; confidenceScore: number; source: string; method: any; validationNotes?: string };
+  },
+  cityName: string,
+  country: string,
+  targetCurrency: string
+): Promise<CostOfLivingData> {
+  const categories: CostCategory[] = [];
+  let totalMonthlyCost = 0;
+  let budgetTotal = 0;
+  let valueTotal = 0;
+  let luxuryTotal = 0;
+  const baseCurrency = data.currency || "USD";
+
+  for (const cat of data.categories) {
+    const items: CostItem[] = [];
+    let categoryTotal = 0;
+    let categoryBudget = 0;
+    let categoryValue = 0;
+    let categoryLuxury = 0;
+    
+    for (const item of cat.items) {
+      let avgPrice = item.averagePrice;
+      let minPrice = item.minPrice;
+      let maxPrice = item.maxPrice;
+      
+      if (baseCurrency !== targetCurrency) {
+        avgPrice = await convertCurrency(avgPrice, baseCurrency, targetCurrency);
+        if (minPrice) minPrice = await convertCurrency(minPrice, baseCurrency, targetCurrency);
+        if (maxPrice) maxPrice = await convertCurrency(maxPrice, baseCurrency, targetCurrency);
+      }
+      
+      const tiers = calculateTierPrices(minPrice, maxPrice, avgPrice);
+      
+      items.push({
+        name: item.name,
+        averagePrice: avgPrice,
+        minPrice,
+        maxPrice,
+        budgetPrice: tiers.budget,
+        valuePrice: tiers.value,
+        luxuryPrice: tiers.luxury,
+      });
+      categoryTotal += avgPrice;
+      categoryBudget += tiers.budget;
+      categoryValue += tiers.value;
+      categoryLuxury += tiers.luxury;
+    }
+    
+    totalMonthlyCost += categoryTotal;
+    budgetTotal += categoryBudget;
+    valueTotal += categoryValue;
+    luxuryTotal += categoryLuxury;
+    
+    categories.push({
+      category: cat.key,
+      label: COST_CATEGORIES.find(c => c.key === cat.key)?.label || cat.key,
+      items,
+      averageCost: categoryTotal,
+      budgetCost: categoryBudget,
+      valueCost: categoryValue,
+      luxuryCost: categoryLuxury,
+    });
+  }
+
+  return {
+    cityName,
+    country,
+    currency: targetCurrency,
+    categories,
+    totalMonthlyCost,
+    budgetTotal,
+    valueTotal,
+    luxuryTotal,
+    costTrendPct: getCostTrend(cityName, country),
+    source: data.qualityInfo.source,
+    lastUpdated: new Date(),
+    isLiveData: false,
+    confidence: data.qualityInfo.confidence,
+    confidenceScore: data.qualityInfo.confidenceScore,
+    confidenceMethod: data.qualityInfo.method,
+    confidenceNote: data.qualityInfo.validationNotes,
   };
 }
 
@@ -742,7 +993,6 @@ function getCostTrend(cityName: string, country: string): number {
     "Delhi": 2.2,       // Development growth
     "Bangalore": 3.0,   // Tech boom
     "Jakarta": 2.8,     // Development growth
-    "Sydney": 2.5,      // Housing market
     "Melbourne": 2.2,   // Similar to Sydney
     "Auckland": 2.0,    // Housing stabilization
     "Nice": 2.5,        // Riviera prices
@@ -1544,39 +1794,6 @@ function getStaticCostData(cityName: string, country: string): any {
         { key: "entertainment", items: [
           { name: "Gym Membership", averagePrice: 100, minPrice: 60, maxPrice: 180 },
           { name: "Entertainment (Monthly)", averagePrice: 200, minPrice: 100, maxPrice: 400 },
-        ]},
-      ],
-    },
-    // USA - San Francisco (Numbeo 2024)
-    "San Francisco": {
-      currency: "USD",
-      source: "Numbeo Research (2024)",
-      categories: [
-        { key: "rent", items: [
-          { name: "1BR City Center", averagePrice: 3200, minPrice: 2500, maxPrice: 4000 },
-          { name: "1BR Outside Center", averagePrice: 2400, minPrice: 1800, maxPrice: 3000 },
-        ]},
-        { key: "food", items: [
-          { name: "Groceries (Monthly)", averagePrice: 420, minPrice: 320, maxPrice: 550 },
-          { name: "Dining Out (Monthly)", averagePrice: 380, minPrice: 200, maxPrice: 600 },
-        ]},
-        { key: "transportation", items: [
-          { name: "Transit Pass", averagePrice: 98, minPrice: 81, maxPrice: 120 },
-          { name: "Uber/Lyft (Monthly)", averagePrice: 180, minPrice: 100, maxPrice: 300 },
-        ]},
-        { key: "utilities", items: [
-          { name: "Electric/Gas/Water", averagePrice: 160, minPrice: 110, maxPrice: 220 },
-        ]},
-        { key: "internet", items: [
-          { name: "Internet (High-speed)", averagePrice: 65, minPrice: 45, maxPrice: 90 },
-          { name: "Mobile Plan", averagePrice: 75, minPrice: 45, maxPrice: 110 },
-        ]},
-        { key: "healthcare", items: [
-          { name: "Health Insurance (Monthly)", averagePrice: 500, minPrice: 350, maxPrice: 750 },
-        ]},
-        { key: "entertainment", items: [
-          { name: "Gym Membership", averagePrice: 90, minPrice: 50, maxPrice: 150 },
-          { name: "Entertainment (Monthly)", averagePrice: 180, minPrice: 100, maxPrice: 350 },
         ]},
       ],
     },
@@ -3400,7 +3617,7 @@ function getStaticCostData(cityName: string, country: string): any {
 
   const defaultData = {
     currency: "USD",
-    source: "Static Estimates (2024)",
+    source: "Default Estimates",
     categories: [
       {
         key: "rent",

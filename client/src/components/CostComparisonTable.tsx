@@ -25,6 +25,8 @@ interface CostComparisonTableProps {
   cities: CityWithMetrics[];
 }
 
+type ConfidenceLevel = 'high' | 'medium' | 'low' | 'estimate';
+
 interface CostOfLivingData {
   cityName: string;
   country: string;
@@ -42,6 +44,10 @@ interface CostOfLivingData {
   }>;
   source: string;
   isLiveData: boolean;
+  confidence?: ConfidenceLevel;
+  confidenceScore?: number;
+  confidenceMethod?: 'curated' | 'validated_api' | 'regional_estimate' | 'default';
+  confidenceNote?: string;
 }
 
 type LifestyleTier = 'budget' | 'value' | 'luxury';
@@ -195,39 +201,60 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
     return costQueries[cityIndex]?.data?.costTrendPct ?? 2.5;
   };
 
-  // Get data quality for a city's cost data
-  const getDataQuality = (cityIndex: number): { type: 'live' | 'static' | 'default'; source: string } => {
+  // Get confidence info for a city's cost data
+  const getConfidenceInfo = (cityIndex: number): { 
+    confidence: ConfidenceLevel; 
+    label: string; 
+    tooltip: string;
+  } => {
     const data = costQueries[cityIndex]?.data;
-    if (!data) return { type: 'default', source: 'Fallback' };
-    if (data.isLiveData) return { type: 'live', source: data.source || 'RapidAPI' };
-    if (data.source?.includes('Static')) return { type: 'static', source: 'Researched' };
-    return { type: 'default', source: 'Regional Estimate' };
+    if (!data) return { confidence: 'estimate', label: 'Est.', tooltip: 'Fallback estimate' };
+    
+    const confidence = data.confidence || 'estimate';
+    const note = data.confidenceNote || '';
+    
+    switch (confidence) {
+      case 'high':
+        return { confidence: 'high', label: 'Verified', tooltip: 'Numbeo-verified research data' };
+      case 'medium':
+        return { confidence: 'medium', label: 'Good', tooltip: 'Validated estimate' };
+      case 'low':
+        return { confidence: 'low', label: 'Regional', tooltip: note || 'Regional baseline estimate' };
+      case 'estimate':
+      default:
+        return { confidence: 'estimate', label: 'Est.', tooltip: note || 'Rough estimate' };
+    }
   };
 
-  // Render data quality badge
-  const renderDataQuality = (quality: { type: 'live' | 'static' | 'default'; source: string }) => {
-    if (quality.type === 'live') {
-      return (
-        <span className="flex items-center gap-1 text-green-600 text-xs">
-          <Server className="w-3 h-3" />
-          <span>Live</span>
-        </span>
-      );
-    } else if (quality.type === 'static') {
-      return (
-        <span className="flex items-center gap-1 text-blue-600 text-xs">
-          <Database className="w-3 h-3" />
-          <span>Static</span>
-        </span>
-      );
-    } else {
-      return (
-        <span className="flex items-center gap-1 text-muted-foreground text-xs">
-          <HelpCircle className="w-3 h-3" />
-          <span>Est.</span>
-        </span>
-      );
-    }
+  // Render confidence badge with tooltip
+  const renderConfidenceBadge = (cityIndex: number) => {
+    const info = getConfidenceInfo(cityIndex);
+    
+    const badgeClasses: Record<ConfidenceLevel, string> = {
+      high: 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300',
+      medium: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
+      low: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300',
+      estimate: 'bg-gray-100 text-gray-600 dark:bg-gray-800/50 dark:text-gray-400',
+    };
+    
+    const icons: Record<ConfidenceLevel, typeof Database> = {
+      high: Database,
+      medium: Server,
+      low: Info,
+      estimate: HelpCircle,
+    };
+    
+    const Icon = icons[info.confidence];
+    
+    return (
+      <span 
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${badgeClasses[info.confidence]}`}
+        title={info.tooltip}
+      >
+        <Icon className="w-3 h-3" />
+        <span>{info.label}</span>
+      </span>
+    );
   };
 
   // Render cost trend indicator
@@ -329,7 +356,7 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
                   <TableHead key={city.id} className="text-right">
                     <div className="flex flex-col items-end gap-1">
                       <span>{city.name}</span>
-                      {renderDataQuality(getDataQuality(index))}
+                      {renderConfidenceBadge(index)}
                     </div>
                   </TableHead>
                 ))}
@@ -398,16 +425,25 @@ export default function CostComparisonTable({ cities }: CostComparisonTableProps
           </p>
         )}
 
-        <div className="mt-4 p-3 bg-muted/50 rounded-lg flex items-center justify-between">
-          <p className="text-xs text-muted-foreground">
-            <strong>Data Source:</strong> {hasLiveData ? 'RapidAPI Cost of Living' : 'Modeled Estimates (2024)'}
-          </p>
-          {hasLiveData && (
-            <Badge variant="outline" className="text-xs gap-1">
+        <div className="mt-4 p-3 bg-muted/50 rounded-lg">
+          <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+            <span className="font-medium">Data Quality:</span>
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300">
+              <Database className="w-3 h-3" />
+              Verified
+            </span>
+            <span className="text-muted-foreground">= Numbeo research</span>
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+              <Server className="w-3 h-3" />
+              Good
+            </span>
+            <span className="text-muted-foreground">= Validated API</span>
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300">
               <Info className="w-3 h-3" />
-              Live Data
-            </Badge>
-          )}
+              Regional
+            </span>
+            <span className="text-muted-foreground">= Baseline estimate</span>
+          </div>
         </div>
       </CardContent>
     </Card>
